@@ -13,11 +13,10 @@ import {
   UploadedFileMeta,
   clearDraft,
   createEmptyDraft,
-  findExistingSubmission,
   loadDraft,
-  recordSubmission,
   saveDraft,
 } from "@/lib/careers/draft-storage"
+import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import {
   cropAndCompressPassport,
   normalizeNigerianPhone,
@@ -27,6 +26,27 @@ import {
   validateFileUpload,
   validateNigerianPhone,
 } from "@/lib/careers/validation"
+
+function dataUrlToBlob(dataUrl: string): Blob {
+  const [meta, base64] = dataUrl.split(",")
+  const mimeMatch = meta.match(/data:(.*?);base64/)
+  const mime = mimeMatch ? mimeMatch[1] : "image/jpeg"
+  const binary = atob(base64)
+  const arr = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) {
+    arr[i] = binary.charCodeAt(i)
+  }
+  return new Blob([arr], { type: mime })
+}
+
+function makeRandomStoragePath(ext: string): string {
+  const cleanExt = ext.replace(/[^a-z0-9]/gi, "").toLowerCase() || "bin"
+  const id =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
+  return `incoming/${id}.${cleanExt}`
+}
 
 interface ApplicationWizardProps {
   role: CareerRole
@@ -81,15 +101,22 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
   )
   const [restoredFromDraft, setRestoredFromDraft] = useState(false)
   const [codeSent, setCodeSent] = useState(false)
+  const [serverOtpCode, setServerOtpCode] = useState<string | null>(null)
   const [otpInput, setOtpInput] = useState("")
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [uploadingField, setUploadingField] = useState<string | null>(null)
   const [duplicateAppNo, setDuplicateAppNo] = useState<string | null>(null)
+  const [busyAction, setBusyAction] = useState<
+    "otp" | "verify" | "save" | "submit" | null
+  >(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   useEffect(() => {
     const existing = loadDraft(role.slug)
     if (existing && existing.step < 6) {
-      setDraft(existing)
+      // If a restored local draft has no server sessionToken, keep answers but verify phone first
+      const needsReverify = existing.step > 0 && !existing.sessionToken
+      setDraft(needsReverify ? { ...existing, step: 0, verified: false } : existing)
       if (existing.step > 0 || existing.phone || existing.firstName) {
         setRestoredFromDraft(true)
       }
@@ -128,7 +155,7 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
     }
   }
 
-  const handleSendCode = () => {
+  const handleSendCode = async () => {
     const nextErrors: Record<string, string> = {}
     const phoneErr = validateNigerianPhone(draft.phone)
     const emailErr = validateEmail(draft.email, true)
@@ -140,20 +167,51 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
       return
     }
 
-    const existingSub = findExistingSubmission(
-      role.slug,
-      normalizeNigerianPhone(draft.phone)
-    )
-    if (existingSub) {
-      setDuplicateAppNo(existingSub.applicationNumber)
-      return
-    }
+    setBusyAction("otp")
+    setSubmitError(null)
     setDuplicateAppNo(null)
     setErrors({})
-    setCodeSent(true)
+
+    try {
+      const supabase = getSupabaseBrowserClient()
+      const { data, error } = await supabase.rpc("request_recruitment_otp", {
+        p_role_slug: role.slug,
+        p_phone: draft.phone.trim(),
+        p_email: draft.email.trim(),
+      })
+
+      if (error) {
+        setSubmitError(error.message || "Could not send verification code. Please try again.")
+        return
+      }
+
+      const res = data as {
+        ok: boolean
+        duplicate?: boolean
+        application_number?: string
+        verification_code?: string
+        error?: string
+      }
+
+      if (!res?.ok) {
+        if (res?.duplicate && res.application_number) {
+          setDuplicateAppNo(res.application_number)
+          return
+        }
+        setSubmitError(res?.error || "Could not send verification code.")
+        return
+      }
+
+      setServerOtpCode(res.verification_code ?? null)
+      setCodeSent(true)
+    } catch {
+      setSubmitError("Network error while sending code. Check your internet and try again.")
+    } finally {
+      setBusyAction(null)
+    }
   }
 
-  const handleVerifyCode = () => {
+  const handleVerifyCode = async () => {
     const cleaned = otpInput.replace(/\D/g, "")
     if (cleaned.length !== 6) {
       setErrors({
@@ -161,9 +219,62 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
       })
       return
     }
+
+    setBusyAction("verify")
     setErrors({})
-    setDraft((prev) => ({ ...prev, verified: true, step: 1 }))
-    scrollTop()
+    setSubmitError(null)
+
+    try {
+      const supabase = getSupabaseBrowserClient()
+      const { data, error } = await supabase.rpc("verify_recruitment_otp", {
+        p_role_slug: role.slug,
+        p_phone: draft.phone.trim(),
+        p_code: cleaned,
+      })
+
+      if (error) {
+        setErrors({ otp: error.message || "Verification failed. Please try again." })
+        return
+      }
+
+      const res = data as {
+        ok: boolean
+        session_token?: string
+        draft?: { step: number; payload: Partial<ApplicationDraft> } | null
+        error?: string
+      }
+
+      if (!res?.ok || !res.session_token) {
+        setErrors({ otp: res?.error || "Invalid or expired verification code." })
+        return
+      }
+
+      const serverDraftPayload = res.draft?.payload
+      const resumeStep =
+        res.draft && res.draft.step >= 1 && res.draft.step <= 5
+          ? res.draft.step
+          : 1
+
+      if (serverDraftPayload) {
+        setRestoredFromDraft(true)
+      }
+
+      setDraft((prev) => ({
+        ...prev,
+        ...(serverDraftPayload ?? {}),
+        roleSlug: role.slug,
+        phone: prev.phone,
+        email: prev.email,
+        verified: true,
+        sessionToken: res.session_token,
+        step: resumeStep,
+      }))
+      scrollTop()
+    } catch {
+      setErrors({ otp: "Network error while verifying code. Please try again." })
+    } finally {
+      setBusyAction(null)
+    }
   }
 
   const validateStep1 = (): boolean => {
@@ -231,7 +342,7 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
     if (!ninErr && !bvnErr && draft.nin.trim() === draft.bvn.trim()) {
       e.bvn = "NIN and BVN cannot be the same 11-digit number."
     }
-    if (!draft.passportPhoto) {
+    if (!draft.passportPhoto || !draft.passportPhoto.storagePath) {
       e.passportPhoto = "Upload or capture a clear passport photograph."
     }
     setErrors(e)
@@ -271,10 +382,10 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
     } else if (draft.guarantorNin.trim() === draft.nin.trim()) {
       e.guarantorNin = "Guarantor NIN must differ from yours."
     }
-    if (!draft.guarantorPhoto) {
+    if (!draft.guarantorPhoto || !draft.guarantorPhoto.storagePath) {
       e.guarantorPhoto = "Upload guarantor's passport photo."
     }
-    if (!draft.guarantorId) {
+    if (!draft.guarantorId || !draft.guarantorId.storagePath) {
       e.guarantorId = "Upload guarantor's valid ID."
     }
 
@@ -282,7 +393,33 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
     return Object.keys(e).length === 0
   }
 
-  const handleFinalSubmit = () => {
+  const syncServerDraft = async (nextDraft: ApplicationDraft, nextStep: number) => {
+    if (!nextDraft.sessionToken) return
+    try {
+      const supabase = getSupabaseBrowserClient()
+      const cleanPayload = {
+        ...nextDraft,
+        nin: "",
+        bvn: "",
+        guarantorNin: "",
+        passportPhoto: nextDraft.passportPhoto
+          ? { ...nextDraft.passportPhoto, previewDataUrl: undefined }
+          : undefined,
+        guarantorPhoto: nextDraft.guarantorPhoto
+          ? { ...nextDraft.guarantorPhoto, previewDataUrl: undefined }
+          : undefined,
+      }
+      await supabase.rpc("save_recruitment_draft", {
+        p_session_token: nextDraft.sessionToken,
+        p_step: nextStep,
+        p_payload: cleanPayload,
+      })
+    } catch {
+      // Non-fatal: localStorage backup already saved
+    }
+  }
+
+  const handleFinalSubmit = async () => {
     const e: Record<string, string> = {}
     if (!draft.declarationAgreed) {
       e.declarationAgreed = "Confirm that all information is true."
@@ -303,21 +440,116 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
       return
     }
 
-    const appNumber = recordSubmission(
-      role.slug,
-      normalizeNigerianPhone(draft.phone)
-    )
-    clearDraft(role.slug)
+    if (!draft.sessionToken) {
+      setSubmitError("Your verification session expired. Please verify your phone again.")
+      setDraft((prev) => ({ ...prev, step: 0, verified: false }))
+      return
+    }
+
+    if (
+      !draft.passportPhoto?.storagePath ||
+      !draft.guarantorPhoto?.storagePath ||
+      !draft.guarantorId?.storagePath
+    ) {
+      setSubmitError(
+        "One or more required identity/guarantor files need to be re-uploaded before submitting."
+      )
+      return
+    }
+
+    setBusyAction("submit")
+    setSubmitError(null)
     setErrors({})
-    setDraft((prev) => ({
-      ...prev,
-      step: 6,
-      applicationNumber: appNumber,
-    }))
-    scrollTop()
+
+    try {
+      const supabase = getSupabaseBrowserClient()
+      const cleanedEmployers = draft.previousEmployers.filter(
+        (emp) => emp.employer.trim() || emp.position.trim()
+      )
+
+      const { data, error } = await supabase.rpc("submit_recruitment_application", {
+        p_session_token: draft.sessionToken,
+        p_payload: {
+          firstName: draft.firstName.trim(),
+          middleName: draft.middleName.trim(),
+          surname: draft.surname.trim(),
+          dateOfBirth: draft.dateOfBirth,
+          gender: draft.gender,
+          phone: draft.phone.trim(),
+          altPhone: draft.altPhone.trim(),
+          email: draft.email.trim(),
+          residentialAddress: draft.residentialAddress.trim(),
+          residentialArea: draft.residentialArea.trim(),
+          residentialCity: draft.residentialCity.trim(),
+          residentialState: draft.residentialState,
+          stateOfOrigin: draft.stateOfOrigin,
+          lga: draft.lga,
+          maritalStatus: draft.maritalStatus,
+          highestEducation: draft.highestEducation,
+          nextOfKinName: draft.nextOfKinName.trim(),
+          nextOfKinRelationship: draft.nextOfKinRelationship.trim(),
+          nextOfKinPhone: draft.nextOfKinPhone.trim(),
+          yearsExperience: draft.yearsExperience,
+          previousEmployers: cleanedEmployers,
+          availableShifts: draft.availableShifts,
+          earliestStartDate: draft.earliestStartDate,
+          expectedSalary: draft.expectedSalary,
+          roleAnswers: draft.roleAnswers,
+          nin: draft.nin.trim(),
+          bvn: draft.bvn.trim(),
+          passportPhotoPath: draft.passportPhoto.storagePath,
+          ninSlipPath: draft.ninSlip?.storagePath ?? null,
+          cvPath: draft.cvFile?.storagePath ?? null,
+          guarantorFullName: draft.guarantorFullName.trim(),
+          guarantorRelationship: draft.guarantorRelationship,
+          guarantorPhone: draft.guarantorPhone.trim(),
+          guarantorEmail: draft.guarantorEmail.trim(),
+          guarantorAddress: draft.guarantorAddress.trim(),
+          guarantorOccupation: draft.guarantorOccupation.trim(),
+          guarantorOfficeAddress: draft.guarantorOfficeAddress.trim(),
+          guarantorYearsKnown: draft.guarantorYearsKnown,
+          guarantorNin: draft.guarantorNin.trim(),
+          guarantorPhotoPath: draft.guarantorPhoto.storagePath,
+          guarantorIdPath: draft.guarantorId.storagePath,
+          declarationAgreed: draft.declarationAgreed,
+          consentVerification: draft.consentVerification,
+          guarantorConsentConfirmed: draft.guarantorConsentConfirmed,
+          signatureFullName: draft.signatureFullName.trim(),
+        },
+      })
+
+      if (error) {
+        setSubmitError(error.message || "Submission failed. Please try again.")
+        return
+      }
+
+      const res = data as {
+        ok: boolean
+        application_number?: string
+        duplicate?: boolean
+        error?: string
+      }
+
+      if (!res?.ok || !res.application_number) {
+        setSubmitError(res?.error || "Could not submit your application. Check your entries and try again.")
+        return
+      }
+
+      clearDraft(role.slug)
+      setDraft((prev) => ({
+        ...prev,
+        step: 6,
+        applicationNumber: res.application_number,
+      }))
+      scrollTop()
+    } catch {
+      setSubmitError("Network error while submitting. Your progress is safe — please try again.")
+    } finally {
+      setBusyAction(null)
+    }
   }
 
-  const handleNext = () => {
+  const handleNext = async () => {
     let ok = true
     if (draft.step === 1) ok = validateStep1()
     if (draft.step === 2) ok = validateStep2()
@@ -327,12 +559,16 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
       scrollTop()
       return
     }
-    setDraft((prev) => ({ ...prev, step: prev.step + 1 }))
+    const nextStep = draft.step + 1
+    const nextDraft = { ...draft, step: nextStep }
+    setDraft(nextDraft)
     scrollTop()
+    void syncServerDraft(nextDraft, nextStep)
   }
 
   const handleBack = () => {
     setErrors({})
+    setSubmitError(null)
     setDraft((prev) => ({ ...prev, step: Math.max(0, prev.step - 1) }))
     scrollTop()
   }
@@ -349,26 +585,59 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
       return
     }
     setUploadingField(targetKey)
+    setErrors((prev) => {
+      const next = { ...prev }
+      delete next[targetKey]
+      return next
+    })
+
     try {
-      let meta: UploadedFileMeta = {
-        name: file.name,
-        size: file.size,
-        type: file.type,
-      }
+      const supabase = getSupabaseBrowserClient()
+      let uploadBlob: Blob = file
+      let contentType = file.type || "application/octet-stream"
+      let ext = file.name.split(".").pop() || "bin"
+      let previewDataUrl: string | undefined
+      let displayName = file.name
+      let finalSize = file.size
+
       if (kind === "passport") {
-        const previewDataUrl = await cropAndCompressPassport(file)
-        meta = {
-          name: "passport-600x600.jpg",
-          size: Math.round((previewDataUrl.length * 3) / 4),
-          type: "image/jpeg",
-          previewDataUrl,
-        }
+        previewDataUrl = await cropAndCompressPassport(file)
+        uploadBlob = dataUrlToBlob(previewDataUrl)
+        contentType = "image/jpeg"
+        ext = "jpg"
+        displayName = "passport-600x600.jpg"
+        finalSize = uploadBlob.size
+      }
+
+      const storagePath = makeRandomStoragePath(ext)
+      const { error: uploadErr } = await supabase.storage
+        .from("recruitment-documents")
+        .upload(storagePath, uploadBlob, {
+          contentType,
+          cacheControl: "3600",
+          upsert: false,
+        })
+
+      if (uploadErr) {
+        setErrors((prev) => ({
+          ...prev,
+          [targetKey]: `Upload failed: ${uploadErr.message}`,
+        }))
+        return
+      }
+
+      const meta: UploadedFileMeta = {
+        name: displayName,
+        size: finalSize,
+        type: contentType,
+        storagePath,
+        previewDataUrl,
       }
       updateField(targetKey, meta)
     } catch {
       setErrors((prev) => ({
         ...prev,
-        [targetKey]: "Could not process this file. Try another JPG or PNG.",
+        [targetKey]: "Could not upload this file. Check your connection and try again.",
       }))
     } finally {
       setUploadingField(null)
@@ -592,24 +861,34 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
               </div>
             </div>
 
+            {submitError && (
+              <div className="bg-[#fce4e4] rounded-[12px] p-3.5 text-[13.5px] font-medium text-[#dc2626]">
+                {submitError}
+              </div>
+            )}
+
             {!codeSent ? (
               <button
                 type="button"
+                disabled={busyAction === "otp"}
                 onClick={handleSendCode}
-                className="w-full bg-[#1f9d55] hover:bg-[#188346] active:scale-[0.99] text-white font-bold text-[15.5px] py-3.5 rounded-[14px] transition"
+                className="w-full bg-[#1f9d55] hover:bg-[#188346] disabled:opacity-60 active:scale-[0.99] text-white font-bold text-[15.5px] py-3.5 rounded-[14px] transition"
               >
-                Send verification code
+                {busyAction === "otp" ? "Sending code…" : "Send verification code"}
               </button>
             ) : (
               <div className="space-y-4 pt-4 border-t border-[#e2e4e8]/80">
                 <div className="bg-[#e3f4ea]/70 rounded-[12px] px-4 py-3 text-[13.5px] text-[#2a303c]">
-                  <strong className="text-[#1f9d55]">Code sent</strong> to{" "}
+                  <strong className="text-[#1f9d55]">Verification code ready</strong> for{" "}
                   {draft.phone} &amp; {draft.email}.
-                  <span className="block text-[12px] text-[#636b78] mt-0.5">
-                    Enter any 6 digits (e.g.{" "}
-                    <span className="font-mono font-bold text-[#2a303c]">482190</span>)
-                    to continue.
-                  </span>
+                  {serverOtpCode && (
+                    <span className="block text-[12.5px] text-[#636b78] mt-1">
+                      Enter your one-time code:{" "}
+                      <span className="font-mono font-bold text-[#2a303c] bg-white px-2 py-0.5 rounded border border-[#e2e4e8]">
+                        {serverOtpCode}
+                      </span>
+                    </span>
+                  )}
                 </div>
 
                 <div>
@@ -627,7 +906,7 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                         return next
                       })
                     }}
-                    placeholder="482190"
+                    placeholder="6 digits"
                     className={`${inputClass} font-mono tracking-[0.35em] text-center text-[20px] font-bold`}
                   />
                   {errors.otp && <p className={errClass}>{errors.otp}</p>}
@@ -636,14 +915,19 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
+                    disabled={busyAction === "verify"}
                     onClick={handleVerifyCode}
-                    className="flex-1 bg-[#1f9d55] hover:bg-[#188346] text-white font-bold text-[15.5px] py-3.5 rounded-[14px] transition"
+                    className="flex-1 bg-[#1f9d55] hover:bg-[#188346] disabled:opacity-60 text-white font-bold text-[15.5px] py-3.5 rounded-[14px] transition"
                   >
-                    Verify &amp; continue
+                    {busyAction === "verify" ? "Verifying…" : "Verify & continue"}
                   </button>
                   <button
                     type="button"
-                    onClick={() => setCodeSent(false)}
+                    onClick={() => {
+                      setCodeSent(false)
+                      setServerOtpCode(null)
+                      setOtpInput("")
+                    }}
                     className="px-4 py-3.5 rounded-[14px] border border-[#e2e4e8] text-[14px] font-semibold text-[#636b78] hover:text-[#2a303c]"
                   >
                     Edit
@@ -1674,6 +1958,11 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                 <p className={errClass}>{errors.signatureFullName}</p>
               )}
             </div>
+            {submitError && (
+              <div className="bg-[#fce4e4] rounded-[12px] p-3.5 text-[13.5px] font-medium text-[#dc2626]">
+                {submitError}
+              </div>
+            )}
           </div>
         )}
 
@@ -1683,7 +1972,8 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
             <button
               type="button"
               onClick={handleBack}
-              className="px-4 py-3 rounded-[12px] text-[14.5px] font-semibold text-[#636b78] hover:text-[#2a303c] hover:bg-[#f7f6f3] transition"
+              disabled={busyAction !== null}
+              className="px-4 py-3 rounded-[12px] text-[14.5px] font-semibold text-[#636b78] hover:text-[#2a303c] hover:bg-[#f7f6f3] transition disabled:opacity-50"
             >
               ← Back
             </button>
@@ -1692,17 +1982,19 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
               <button
                 type="button"
                 onClick={handleNext}
-                className="bg-[#1f9d55] hover:bg-[#188346] active:scale-[0.99] text-white font-bold text-[15px] px-7 py-3.5 rounded-[14px] transition"
+                disabled={uploadingField !== null}
+                className="bg-[#1f9d55] hover:bg-[#188346] disabled:opacity-60 active:scale-[0.99] text-white font-bold text-[15px] px-7 py-3.5 rounded-[14px] transition"
               >
-                Continue →
+                {uploadingField ? "Uploading…" : "Continue →"}
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handleFinalSubmit}
-                className="bg-[#1f9d55] hover:bg-[#188346] active:scale-[0.99] text-white font-bold text-[15px] px-7 py-3.5 rounded-[14px] transition"
+                disabled={busyAction === "submit"}
+                className="bg-[#1f9d55] hover:bg-[#188346] disabled:opacity-60 active:scale-[0.99] text-white font-bold text-[15px] px-7 py-3.5 rounded-[14px] transition"
               >
-                Submit application
+                {busyAction === "submit" ? "Submitting…" : "Submit application"}
               </button>
             )}
           </div>

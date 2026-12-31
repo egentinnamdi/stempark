@@ -5,11 +5,9 @@ import type { Metadata } from "next"
 import { Navbar } from "@/components/landing/navbar"
 import { Footer } from "@/components/landing/footer"
 import { ApplicationWizard } from "@/components/careers/application-wizard"
-import { CAREER_ROLES, getRoleBySlug } from "@/lib/careers/roles"
+import { fetchRoleBySlugFromSupabase } from "@/lib/careers/supabase-roles"
 
-export function generateStaticParams() {
-  return CAREER_ROLES.map((role) => ({ slug: role.slug }))
-}
+export const dynamic = "force-dynamic"
 
 export async function generateMetadata({
   params,
@@ -17,7 +15,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const role = getRoleBySlug(slug)
+  const role = await fetchRoleBySlugFromSupabase(slug)
   if (!role) return { title: "Apply — STEM PARK" }
   return {
     title: `Apply: ${role.title} — STEM PARK Careers`,
@@ -31,7 +29,7 @@ export default async function ApplyRolePage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const role = getRoleBySlug(slug)
+  const role = await fetchRoleBySlugFromSupabase(slug)
   if (!role) notFound()
 
   return (

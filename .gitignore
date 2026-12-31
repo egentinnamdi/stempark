@@ -7,6 +7,10 @@ Thumbs.db
 # Vercel
 .vercel
 
+# Environment
+.env
+.env*.local
+
 # Local documents
 *.pdf
 

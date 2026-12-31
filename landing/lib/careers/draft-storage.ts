@@ -7,6 +7,7 @@ export interface UploadedFileMeta {
   name: string
   size: number
   type: string
+  storagePath?: string
   previewDataUrl?: string
 }
 
@@ -14,6 +15,7 @@ export interface ApplicationDraft {
   roleSlug: string
   step: number // 0 = Start/Verify, 1..5 = Steps, 6 = Confirmed
   verified: boolean
+  sessionToken?: string
   updatedAt: number
   expiresAt: number
   applicationNumber?: string

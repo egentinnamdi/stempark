@@ -4,16 +4,10 @@ import { notFound } from "next/navigation"
 import type { Metadata } from "next"
 import { Navbar } from "@/components/landing/navbar"
 import { Footer } from "@/components/landing/footer"
-import {
-  CAREER_ROLES,
-  SHIFTS_NOTICE,
-  formatNairaMonthly,
-  getRoleBySlug,
-} from "@/lib/careers/roles"
+import { SHIFTS_NOTICE, formatNairaMonthly } from "@/lib/careers/roles"
+import { fetchRoleBySlugFromSupabase } from "@/lib/careers/supabase-roles"
 
-export function generateStaticParams() {
-  return CAREER_ROLES.map((role) => ({ slug: role.slug }))
-}
+export const dynamic = "force-dynamic"
 
 export async function generateMetadata({
   params,
@@ -21,7 +15,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const role = getRoleBySlug(slug)
+  const role = await fetchRoleBySlugFromSupabase(slug)
   if (!role) return { title: "Role not found — STEM PARK" }
   return {
     title: `${role.title} — Careers at STEM PARK`,
@@ -35,7 +29,7 @@ export default async function RoleDetailPage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const role = getRoleBySlug(slug)
+  const role = await fetchRoleBySlugFromSupabase(slug)
   if (!role) notFound()
 
   return (

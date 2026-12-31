@@ -153,9 +153,18 @@ export function Footer() {
 
         {/* Bottom Bar: Copyright & 6 Strand Color Bars */}
         <div className="pt-6 sm:pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="font-body text-[12px] sm:text-[13px] text-[#a3abb8] text-center sm:text-left">
-            © 2026 STEM PARK. All rights reserved.
-          </p>
+          <div className="flex items-center gap-4 text-[12px] sm:text-[13px] text-[#a3abb8]">
+            <p className="font-body text-center sm:text-left">
+              © 2026 STEM PARK. All rights reserved.
+            </p>
+            <span className="text-white/20">·</span>
+            <Link
+              href="/admin/login"
+              className="hover:text-[#4cc384] transition-colors"
+            >
+              Staff portal
+            </Link>
+          </div>
 
           {/* 6 Strand Color Bars (Purple, Blue, Red, Orange, Yellow, Green) */}
           <div className="flex items-center gap-1.5">

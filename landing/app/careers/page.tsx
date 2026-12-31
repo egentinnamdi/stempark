@@ -3,11 +3,10 @@ import Link from "next/link"
 import type { Metadata } from "next"
 import { Navbar } from "@/components/landing/navbar"
 import { Footer } from "@/components/landing/footer"
-import {
-  CAREER_ROLES,
-  SHIFTS_NOTICE,
-  formatNairaMonthly,
-} from "@/lib/careers/roles"
+import { SHIFTS_NOTICE, formatNairaMonthly } from "@/lib/careers/roles"
+import { fetchOpenRolesFromSupabase } from "@/lib/careers/supabase-roles"
+
+export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
   title: "Careers & Recruitment — STEM PARK",
@@ -24,8 +23,8 @@ const STRAND_COLORS = [
   "#eec40a",
 ]
 
-export default function CareersPage() {
-  const openRoles = CAREER_ROLES.filter((r) => r.status === "Open")
+export default async function CareersPage() {
+  const openRoles = await fetchOpenRolesFromSupabase()
 
   return (
     <div className="min-h-screen bg-[#f7f6f3] text-[#2a303c] flex flex-col font-sans selection:bg-[#1f9d55] selection:text-white">
