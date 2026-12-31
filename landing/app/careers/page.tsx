@@ -28,215 +28,192 @@ export default function CareersPage() {
   const openRoles = CAREER_ROLES.filter((r) => r.status === "Open")
 
   return (
-    <div className="min-h-screen bg-[#f7f6f3] text-[#2a303c] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#f7f6f3] text-[#2a303c] flex flex-col font-sans selection:bg-[#1f9d55] selection:text-white">
       <Navbar />
 
       <main className="flex-1">
-        {/* Hero Banner */}
-        <section className="w-full bg-[#1e2430] text-white">
-          <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-20 xl:px-28 py-14 lg:py-20">
-            <div className="max-w-3xl space-y-5">
-              <div className="inline-flex items-center gap-2.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#4cc384]" />
-                <span className="font-mono font-bold text-[11px] sm:text-[13px] tracking-[0.52px] text-[#4cc384] uppercase">
-                  CAREERS &amp; RECRUITMENT · LIFE CAMP, ABUJA
-                </span>
-              </div>
-
-              <h1 className="font-heading font-extrabold text-[40px] sm:text-[54px] lg:text-[64px] leading-[1.04] tracking-[-0.8px] text-white">
-                Join the STEM Park team.
-              </h1>
-
-              <p className="font-body text-[16px] sm:text-[19px] leading-[1.55] text-[#e9ecf2] max-w-2xl">
-                We are building Abuja&apos;s 24-hour tech-integrated resort, outdoor
-                restaurant, sports park and co-working hub. Apply on your phone in under
-                10 minutes — your progress saves automatically between steps.
-              </p>
-
-              {/* Six rainbow strand accent bars */}
-              <div className="flex items-center gap-2 pt-2 max-w-xs">
-                {STRAND_COLORS.map((color) => (
-                  <span
-                    key={color}
-                    className="h-1.5 flex-1 rounded-full"
-                    style={{ backgroundColor: color }}
-                  />
-                ))}
-              </div>
+        {/* Clean Editorial Hero */}
+        <section className="max-w-[1120px] mx-auto px-5 sm:px-8 pt-12 sm:pt-16 lg:pt-20 pb-10 sm:pb-14">
+          <div className="max-w-2xl space-y-5">
+            <div className="inline-flex items-center gap-2.5">
+              <span className="w-2 h-2 rounded-full bg-[#1f9d55]" />
+              <span className="font-mono font-bold text-[12px] tracking-[0.52px] text-[#1f9d55] uppercase">
+                CAREERS · LIFE CAMP, ABUJA
+              </span>
             </div>
 
-            {/* Mandatory Shifts & Off Days Notice */}
-            <div className="mt-10 bg-[#262e3b] border border-white/10 rounded-[20px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4">
-              <div className="inline-flex items-center justify-center px-3.5 py-1.5 rounded-full bg-[#1f9d55]/20 text-[#4cc384] font-mono font-bold text-[12px] tracking-[0.5px] uppercase w-fit flex-shrink-0">
-                OPEN 24 HOURS
-              </div>
-              <p className="font-body text-[15px] sm:text-[16px] text-[#e9ecf2] leading-[1.5]">
-                <strong className="text-white font-bold">Shifts and off days:</strong>{" "}
-                {SHIFTS_NOTICE}
-              </p>
+            <h1 className="font-heading font-extrabold text-[40px] sm:text-[56px] lg:text-[64px] leading-[1.03] tracking-[-1.2px] text-[#2a303c]">
+              Join the STEM Park team.
+            </h1>
+
+            <p className="font-body text-[17px] sm:text-[19px] leading-[1.55] text-[#636b78]">
+              Apply on your phone in under 10 minutes. Your progress saves automatically
+              between steps so you can finish whenever you&apos;re ready.
+            </p>
+
+            {/* Subtle 6-strand brand mark */}
+            <div className="flex items-center gap-1.5 pt-1 w-40">
+              {STRAND_COLORS.map((color) => (
+                <span
+                  key={color}
+                  className="h-1 flex-1 rounded-full"
+                  style={{ backgroundColor: color }}
+                />
+              ))}
             </div>
+          </div>
+
+          {/* Quiet Shifts Notice */}
+          <div className="mt-8 bg-white border border-[#e2e4e8] rounded-[18px] px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
+            <span className="inline-flex items-center gap-1.5 font-mono font-bold text-[11px] tracking-[0.5px] text-[#1f9d55] bg-[#e3f4ea] px-2.5 py-1 rounded-full uppercase w-fit flex-shrink-0">
+              24/7 ROTA
+            </span>
+            <p className="font-body text-[14.5px] text-[#636b78] leading-[1.5]">
+              <span className="font-semibold text-[#2a303c]">Shifts and off days:</span>{" "}
+              {SHIFTS_NOTICE}
+            </p>
           </div>
         </section>
 
-        {/* Open Roles Grid */}
-        <section className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-20 xl:px-28 py-14 lg:py-20">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div className="space-y-2">
-              <span className="font-mono font-bold text-[12px] tracking-[0.52px] text-[#636b78] uppercase">
-                ROLES OPEN ({openRoles.length})
-              </span>
-              <h2 className="font-heading font-extrabold text-[30px] sm:text-[42px] leading-[1.1] text-[#2a303c]">
-                Open positions at STEM Park
-              </h2>
-            </div>
-            <p className="font-body text-[14px] sm:text-[15px] text-[#636b78] max-w-md">
-              You can apply for more than one role, with one active application per role
-              per phone number.
-            </p>
+        {/* Open Roles List */}
+        <section className="max-w-[1120px] mx-auto px-5 sm:px-8 pb-16 lg:pb-24">
+          <div className="flex items-baseline justify-between gap-4 mb-6">
+            <h2 className="font-heading font-extrabold text-[24px] sm:text-[28px] text-[#2a303c]">
+              Open roles
+            </h2>
+            <span className="font-mono text-[12px] font-bold text-[#636b78]">
+              {openRoles.length} POSITIONS · ABUJA
+            </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {openRoles.map((role) => (
               <div
                 key={role.slug}
-                className="bg-white border border-[#e2e4e8] rounded-[24px] p-6 sm:p-8 flex flex-col justify-between gap-6 transition-all duration-200 hover:shadow-md hover:border-[#cbd0d8]"
+                className="group bg-white border border-[#e2e4e8] hover:border-[#cbd0d8] rounded-[22px] p-6 sm:p-7 flex flex-col justify-between gap-6 transition-all duration-200 hover:shadow-[0_8px_30px_rgb(30,36,48,0.06)]"
               >
-                <div className="space-y-4">
-                  {/* Top row: strand bar + Open pill */}
+                <div className="space-y-3.5">
+                  {/* Department & Salary */}
                   <div className="flex items-center justify-between gap-3">
-                    <div
-                      className="w-12 h-1.5 rounded-full"
-                      style={{ backgroundColor: role.accentColor }}
-                    />
-                    <span className="bg-[#e3f4ea] text-[#1f9d55] font-body font-bold text-[11px] tracking-[0.6px] uppercase px-3 py-1 rounded-full">
-                      {role.status} · {role.openings} openings
+                    <div className="inline-flex items-center gap-2">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                        style={{ backgroundColor: role.accentColor }}
+                      />
+                      <span className="font-mono font-bold text-[11.5px] tracking-[0.45px] text-[#636b78] uppercase">
+                        {role.department}
+                      </span>
+                    </div>
+                    <span className="font-mono font-bold text-[14px] text-[#2a303c]">
+                      {formatNairaMonthly(role.monthlySalary)}
+                      <span className="text-[#636b78] font-normal text-[12px]">/mo</span>
                     </span>
                   </div>
 
-                  {/* Department + Role Title */}
+                  {/* Role Title & Summary */}
                   <div className="space-y-1.5">
-                    <span className="block font-mono font-bold text-[12px] tracking-[0.5px] text-[#636b78] uppercase">
-                      {role.department}
-                    </span>
-                    <h3 className="font-heading font-extrabold text-[26px] sm:text-[30px] leading-tight text-[#2a303c]">
-                      {role.title}
+                    <h3 className="font-heading font-extrabold text-[24px] sm:text-[26px] leading-[1.15] text-[#2a303c] group-hover:text-[#1f9d55] transition-colors">
+                      <Link href={`/careers/${role.slug}`}>{role.title}</Link>
                     </h3>
-                  </div>
-
-                  {/* Summary */}
-                  <p className="font-body text-[15px] sm:text-[16px] leading-[1.55] text-[#636b78]">
-                    {role.summary}
-                  </p>
-
-                  {/* Meta Pills: Salary, Shift, Location */}
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <span className="inline-flex items-center bg-[#f7f6f3] border border-[#e2e4e8] rounded-full px-3.5 py-1.5 font-mono font-bold text-[13px] text-[#2a303c]">
-                      {formatNairaMonthly(role.monthlySalary)} / month
-                    </span>
-                    <span className="inline-flex items-center bg-[#f7f6f3] border border-[#e2e4e8] rounded-full px-3.5 py-1.5 font-body font-medium text-[13px] text-[#636b78]">
-                      {role.employmentType}
-                    </span>
-                    <span className="inline-flex items-center bg-[#f7f6f3] border border-[#e2e4e8] rounded-full px-3.5 py-1.5 font-body font-medium text-[13px] text-[#636b78]">
-                      Life Camp, Abuja
-                    </span>
+                    <p className="font-body text-[15px] leading-[1.55] text-[#636b78]">
+                      {role.summary}
+                    </p>
                   </div>
                 </div>
 
-                {/* Card Actions */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2 border-t border-[#e2e4e8]/70">
-                  <Link
-                    href={`/careers/${role.slug}/apply`}
-                    className="flex-1 bg-[#1f9d55] hover:bg-[#188346] active:scale-[0.98] text-white font-bold text-[15px] px-5 py-3.5 rounded-[14px] text-center transition-all shadow-sm"
-                  >
-                    Apply now
-                  </Link>
-                  <Link
-                    href={`/careers/${role.slug}`}
-                    className="bg-white hover:bg-[#f7f6f3] border border-[#e2e4e8] text-[#2a303c] font-bold text-[15px] px-5 py-3.5 rounded-[14px] text-center transition-all"
-                  >
-                    Role details
-                  </Link>
+                {/* Clean Card Footer */}
+                <div className="flex items-center justify-between gap-3 pt-4 border-t border-[#e2e4e8]/70">
+                  <span className="font-body text-[13px] text-[#636b78]">
+                    {role.employmentType} · {role.openings} openings
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/careers/${role.slug}`}
+                      className="text-[14px] font-semibold text-[#636b78] hover:text-[#2a303c] px-3 py-2 rounded-[10px] transition-colors"
+                    >
+                      Details
+                    </Link>
+                    <Link
+                      href={`/careers/${role.slug}/apply`}
+                      className="bg-[#1f9d55] hover:bg-[#188346] active:scale-[0.98] text-white font-bold text-[14px] px-4 py-2.5 rounded-[12px] transition-all"
+                    >
+                      Apply →
+                    </Link>
+                  </div>
                 </div>
               </div>
             ))}
           </div>
+
+          <p className="mt-5 font-body text-[13.5px] text-[#636b78]">
+            You can apply for more than one role, with one active application per role
+            per phone number.
+          </p>
         </section>
 
-        {/* What You Need Before You Apply */}
-        <section className="w-full bg-white border-y border-[#e2e4e8]/70 py-14 lg:py-20">
-          <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-20 xl:px-28">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-10">
-              <div className="space-y-2">
-                <span className="font-mono font-bold text-[12px] tracking-[0.52px] text-[#1f9d55] uppercase">
-                  BEFORE YOU START
-                </span>
-                <h2 className="font-heading font-extrabold text-[28px] sm:text-[38px] leading-tight text-[#2a303c]">
-                  What you&apos;ll need to apply
-                </h2>
-              </div>
-              <p className="font-body text-[15px] text-[#636b78] max-w-md">
-                Have these ready on your phone so you can finish in under 10 minutes.
-                Drafts save automatically for 14 days.
-              </p>
+        {/* Quiet Editorial Checklist */}
+        <section className="w-full bg-white border-t border-[#e2e4e8]/80 py-14 lg:py-20">
+          <div className="max-w-[1120px] mx-auto px-5 sm:px-8">
+            <div className="max-w-xl space-y-2 mb-10">
+              <span className="font-mono font-bold text-[11.5px] tracking-[0.5px] text-[#1f9d55] uppercase">
+                BEFORE YOU APPLY
+              </span>
+              <h2 className="font-heading font-extrabold text-[26px] sm:text-[34px] leading-tight text-[#2a303c]">
+                Keep four things handy on your phone.
+              </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
               {[
                 {
                   num: "01",
-                  title: "Phone & Email",
-                  desc: "An active Nigerian WhatsApp number and email address to verify your application and receive updates.",
+                  title: "Phone & email",
+                  desc: "Active WhatsApp number and email to confirm your application and resume later.",
                 },
                 {
                   num: "02",
-                  title: "NIN & BVN (11 digits)",
-                  desc: "Your 11-digit National Identification Number and 11-digit Bank Verification Number (numbers only, BVN document not required).",
+                  title: "NIN & BVN",
+                  desc: "11-digit numbers only. BVN document is not needed.",
                 },
                 {
                   num: "03",
-                  title: "Passport Photo",
-                  desc: "A clear face photograph on a plain background (JPG or PNG, max 5 MB). Optional NIN slip and CV.",
+                  title: "Passport photo",
+                  desc: "Clear face photo on a plain background (max 5 MB). NIN slip & CV are optional.",
                 },
                 {
                   num: "04",
-                  title: "1 Guarantor",
-                  desc: "Guarantor's full name, phone (different from yours), address, occupation, NIN, passport photo and valid ID.",
+                  title: "One guarantor",
+                  desc: "Guarantor's details, phone, NIN, photo and valid ID.",
                 },
               ].map((item) => (
-                <div
-                  key={item.num}
-                  className="bg-[#f7f6f3] rounded-[20px] p-6 space-y-2.5"
-                >
-                  <span className="font-mono font-bold text-[14px] text-[#1f9d55]">
+                <div key={item.num} className="space-y-2">
+                  <span className="font-mono font-bold text-[13px] text-[#1f9d55]">
                     {item.num}
                   </span>
-                  <h3 className="font-heading font-extrabold text-[20px] text-[#2a303c]">
+                  <h3 className="font-heading font-extrabold text-[18px] text-[#2a303c]">
                     {item.title}
                   </h3>
-                  <p className="font-body text-[14px] leading-[1.5] text-[#636b78]">
+                  <p className="font-body text-[14px] leading-[1.55] text-[#636b78]">
                     {item.desc}
                   </p>
                 </div>
               ))}
             </div>
 
-            {/* NDPA Data Protection Strip */}
-            <div className="mt-10 bg-[#f7f6f3] border border-[#e2e4e8] rounded-[20px] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <p className="font-body font-bold text-[15px] text-[#2a303c]">
-                  Your personal data is protected under the Nigeria Data Protection Act
-                  2023.
-                </p>
-                <p className="font-body text-[13.5px] text-[#636b78]">
-                  NIN, BVN, photographs and guarantor details are encrypted, stored
-                  privately, and never shared publicly.
-                </p>
-              </div>
+            <div className="mt-12 pt-6 border-t border-[#e2e4e8]/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13.5px] text-[#636b78]">
+              <p>
+                Sensitive details (NIN, BVN, photos &amp; guarantor records) are
+                encrypted and protected under the{" "}
+                <strong className="text-[#2a303c] font-semibold">
+                  Nigeria Data Protection Act 2023
+                </strong>
+                .
+              </p>
               <Link
                 href="/careers/privacy"
-                className="text-[#1f9d55] hover:text-[#188346] font-bold text-[14px] whitespace-nowrap underline underline-offset-4"
+                className="text-[#1f9d55] hover:text-[#188346] font-bold whitespace-nowrap"
               >
-                Read Privacy Notice
+                Privacy notice →
               </Link>
             </div>
           </div>

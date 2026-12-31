@@ -33,7 +33,7 @@ interface ApplicationWizardProps {
 }
 
 const STEP_LABELS = [
-  "Start",
+  "Verify",
   "Personal",
   "Role",
   "Identity",
@@ -60,11 +60,20 @@ const GUARANTOR_RELATIONSHIPS = [
   "Family Friend",
 ]
 
-const inputClass =
-  "w-full px-3.5 py-3 rounded-[12px] border border-[#e2e4e8] bg-white text-[15px] text-[#2a303c] placeholder:text-[#636b78]/70 focus:outline-none focus:border-[#1f9d55] focus:ring-2 focus:ring-[#1f9d55]/15 transition"
+const STRAND_COLORS = [
+  "#eb3228",
+  "#31a63a",
+  "#fa7d19",
+  "#1e69c6",
+  "#7c68c8",
+  "#eec40a",
+]
 
-const labelClass = "block font-body font-bold text-[13px] text-[#2a303c] mb-1.5"
-const errClass = "mt-1 text-[12.5px] font-medium text-[#dc2626]"
+const inputClass =
+  "w-full px-3.5 py-3 rounded-[12px] border border-[#e2e4e8] bg-[#faf9f7] focus:bg-white text-[15px] text-[#2a303c] placeholder:text-[#636b78]/65 focus:outline-none focus:border-[#1f9d55] focus:ring-2 focus:ring-[#1f9d55]/12 transition"
+
+const labelClass = "block font-body font-semibold text-[13px] text-[#2a303c] mb-1.5"
+const errClass = "mt-1 text-[12px] font-medium text-[#dc2626]"
 
 export function ApplicationWizard({ role }: ApplicationWizardProps) {
   const [draft, setDraft] = useState<ApplicationDraft>(() =>
@@ -77,7 +86,6 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
   const [uploadingField, setUploadingField] = useState<string | null>(null)
   const [duplicateAppNo, setDuplicateAppNo] = useState<string | null>(null)
 
-  // Hydrate saved draft on mount
   useEffect(() => {
     const existing = loadDraft(role.slug)
     if (existing && existing.step < 6) {
@@ -88,9 +96,11 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
     }
   }, [role.slug])
 
-  // Auto-save draft whenever draft changes (until confirmed)
   useEffect(() => {
-    if (draft.step < 6 && (draft.phone || draft.email || draft.firstName || draft.step > 0)) {
+    if (
+      draft.step < 6 &&
+      (draft.phone || draft.email || draft.firstName || draft.step > 0)
+    ) {
       saveDraft(draft)
     }
   }, [draft])
@@ -118,7 +128,6 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
     }
   }
 
-  // --- Step 0: Start & OTP verification ---
   const handleSendCode = () => {
     const nextErrors: Record<string, string> = {}
     const phoneErr = validateNigerianPhone(draft.phone)
@@ -147,7 +156,9 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
   const handleVerifyCode = () => {
     const cleaned = otpInput.replace(/\D/g, "")
     if (cleaned.length !== 6) {
-      setErrors({ otp: "Enter the 6-digit verification code sent to your phone or email." })
+      setErrors({
+        otp: "Enter the 6-digit verification code sent to your phone or email.",
+      })
       return
     }
     setErrors({})
@@ -155,7 +166,6 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
     scrollTop()
   }
 
-  // --- Step 1 validation ---
   const validateStep1 = (): boolean => {
     const e: Record<string, string> = {}
     if (!draft.firstName.trim()) e.firstName = "First name is required."
@@ -178,13 +188,13 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
     if (!draft.residentialCity.trim()) e.residentialCity = "City is required."
     if (!draft.residentialState) e.residentialState = "State is required."
     if (!draft.stateOfOrigin) e.stateOfOrigin = "State of origin is required."
-    if (!draft.lga) e.lga = "Local government area (LGA) is required."
+    if (!draft.lga) e.lga = "LGA is required."
     if (!draft.highestEducation)
       e.highestEducation = "Select your highest education level."
     if (!draft.nextOfKinName.trim())
-      e.nextOfKinName = "Next of kin full name is required."
+      e.nextOfKinName = "Next of kin name is required."
     if (!draft.nextOfKinRelationship.trim())
-      e.nextOfKinRelationship = "Relationship to next of kin is required."
+      e.nextOfKinRelationship = "Relationship is required."
     const nokPhoneErr = validateNigerianPhone(draft.nextOfKinPhone)
     if (nokPhoneErr) e.nextOfKinPhone = nokPhoneErr
 
@@ -192,17 +202,16 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
     return Object.keys(e).length === 0
   }
 
-  // --- Step 2 validation ---
   const validateStep2 = (): boolean => {
     const e: Record<string, string> = {}
     if (draft.yearsExperience === "" || Number(draft.yearsExperience) < 0) {
-      e.yearsExperience = "Enter your years of experience (enter 0 if none)."
+      e.yearsExperience = "Enter your years of experience (0 if none)."
     }
     if (draft.availableShifts.length === 0) {
-      e.availableShifts = "Select at least one shift you can work."
+      e.availableShifts = "Select at least one shift."
     }
     if (!draft.earliestStartDate) {
-      e.earliestStartDate = "Select your earliest available start date."
+      e.earliestStartDate = "Select your earliest start date."
     }
     for (const q of role.roleQuestions) {
       if (q.required && !(draft.roleAnswers[q.id] || "").trim()) {
@@ -213,7 +222,6 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
     return Object.keys(e).length === 0
   }
 
-  // --- Step 3 validation ---
   const validateStep3 = (): boolean => {
     const e: Record<string, string> = {}
     const ninErr = validateElevenDigits(draft.nin, "NIN")
@@ -230,13 +238,12 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
     return Object.keys(e).length === 0
   }
 
-  // --- Step 4 validation ---
   const validateStep4 = (): boolean => {
     const e: Record<string, string> = {}
     if (!draft.guarantorFullName.trim())
       e.guarantorFullName = "Guarantor full name is required."
     if (!draft.guarantorRelationship)
-      e.guarantorRelationship = "Select how your guarantor knows you."
+      e.guarantorRelationship = "Select relationship."
     const gPhoneErr = validateNigerianPhone(draft.guarantorPhone)
     if (gPhoneErr) {
       e.guarantorPhone = gPhoneErr
@@ -244,50 +251,49 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
       normalizeNigerianPhone(draft.guarantorPhone) ===
       normalizeNigerianPhone(draft.phone)
     ) {
-      e.guarantorPhone = "Guarantor phone number must be different from yours."
+      e.guarantorPhone = "Guarantor phone must differ from yours."
     }
     const gEmailErr = validateEmail(draft.guarantorEmail, false)
     if (gEmailErr) e.guarantorEmail = gEmailErr
     if (!draft.guarantorAddress.trim())
-      e.guarantorAddress = "Guarantor residential address is required."
+      e.guarantorAddress = "Residential address is required."
     if (!draft.guarantorOccupation.trim())
-      e.guarantorOccupation = "Occupation, employer or business name is required."
+      e.guarantorOccupation = "Occupation or employer is required."
     if (
       draft.guarantorYearsKnown === "" ||
       Number(draft.guarantorYearsKnown) <= 0
     ) {
-      e.guarantorYearsKnown = "Enter how many years your guarantor has known you."
+      e.guarantorYearsKnown = "Enter years known."
     }
     const gNinErr = validateElevenDigits(draft.guarantorNin, "Guarantor NIN")
     if (gNinErr) {
       e.guarantorNin = gNinErr
     } else if (draft.guarantorNin.trim() === draft.nin.trim()) {
-      e.guarantorNin = "Guarantor NIN must differ from the applicant's NIN."
+      e.guarantorNin = "Guarantor NIN must differ from yours."
     }
     if (!draft.guarantorPhoto) {
-      e.guarantorPhoto = "Upload your guarantor's passport photograph."
+      e.guarantorPhoto = "Upload guarantor's passport photo."
     }
     if (!draft.guarantorId) {
-      e.guarantorId = "Upload your guarantor's valid ID (NIN slip, licence, voter's card or passport)."
+      e.guarantorId = "Upload guarantor's valid ID."
     }
 
     setErrors(e)
     return Object.keys(e).length === 0
   }
 
-  // --- Step 5 validation & submit ---
   const handleFinalSubmit = () => {
     const e: Record<string, string> = {}
     if (!draft.declarationAgreed) {
-      e.declarationAgreed = "You must confirm that all information is true."
+      e.declarationAgreed = "Confirm that all information is true."
     }
     if (!draft.consentVerification) {
       e.consentVerification =
-        "Consent is required so STEM Park can verify your details for recruitment."
+        "Consent is required to verify your details for recruitment."
     }
     if (!draft.guarantorConsentConfirmed) {
       e.guarantorConsentConfirmed =
-        "Please confirm your guarantor agreed to share their details."
+        "Confirm your guarantor agreed to share their details."
     }
     if (draft.signatureFullName.trim().length < 3) {
       e.signatureFullName = "Type your full name as your signature."
@@ -362,7 +368,7 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
     } catch {
       setErrors((prev) => ({
         ...prev,
-        [targetKey]: "Could not process this file. Try a different JPG or PNG.",
+        [targetKey]: "Could not process this file. Try another JPG or PNG.",
       }))
     } finally {
       setUploadingField(null)
@@ -382,72 +388,74 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
   // --- Confirmation Screen ---
   if (draft.step === 6 && draft.applicationNumber) {
     return (
-      <div className="bg-white border border-[#e2e4e8] rounded-[28px] p-6 sm:p-10 space-y-6">
-        <div className="w-16 h-16 rounded-full bg-[#e3f4ea] text-[#1f9d55] flex items-center justify-center text-3xl font-bold">
-          ✓
-        </div>
-
-        <div className="space-y-2">
-          <span className="font-mono font-bold text-[12px] tracking-[0.52px] text-[#1f9d55] uppercase">
-            APPLICATION SUBMITTED
-          </span>
-          <h1 className="font-heading font-extrabold text-[30px] sm:text-[40px] leading-tight text-[#2a303c]">
-            We&apos;ve received your application, {draft.firstName}.
-          </h1>
-          <p className="font-body text-[15px] sm:text-[16px] text-[#636b78] leading-[1.55]">
-            Your application for <strong>{role.title}</strong> ({role.department}) has
-            been saved. Keep your application number below for all enquiries.
-          </p>
-        </div>
-
-        {/* Application Number Card */}
-        <div className="bg-[#1e2430] text-white rounded-[20px] p-6 space-y-3">
-          <div className="font-mono text-[11px] text-[#a3abb8] uppercase tracking-[0.6px]">
-            APPLICATION NUMBER
+      <div className="space-y-6">
+        <div className="bg-white border border-[#e2e4e8] rounded-[24px] p-6 sm:p-9 space-y-6">
+          <div className="w-12 h-12 rounded-full bg-[#e3f4ea] text-[#1f9d55] flex items-center justify-center text-xl font-bold">
+            ✓
           </div>
-          <div className="font-mono font-bold text-[30px] sm:text-[36px] tracking-[1px] text-white">
-            {draft.applicationNumber}
-          </div>
-          <div className="text-[13.5px] text-[#a3abb8]">
-            Confirmation sent to {draft.phone} &amp; {draft.email}
-          </div>
-        </div>
 
-        {/* What happens next */}
-        <div className="bg-[#f7f6f3] rounded-[20px] p-6 space-y-3">
-          <h2 className="font-heading font-extrabold text-[20px] text-[#2a303c]">
-            What happens next
-          </h2>
-          <ol className="space-y-2.5 text-[14.5px] text-[#636b78] list-decimal pl-5 leading-[1.5]">
-            <li>
-              <strong>Review &amp; Shortlisting:</strong> Our HR team reviews your
-              details and experience. You&apos;ll hear from us by SMS/WhatsApp and email.
-            </li>
-            <li>
-              <strong>Interview invitation:</strong> Shortlisted candidates receive a
-              date, time and instructions on what to bring (your original NIN slip and
-              STEM Park&apos;s signed guarantor form).
-            </li>
-            <li>
-              <strong>Guarantor &amp; identity check:</strong> We contact your guarantor
-              and verify identity details before making a final offer.
-            </li>
-          </ol>
-        </div>
+          <div className="space-y-1.5">
+            <h1 className="font-heading font-extrabold text-[28px] sm:text-[34px] leading-tight text-[#2a303c]">
+              Application received, {draft.firstName}.
+            </h1>
+            <p className="font-body text-[15px] text-[#636b78] leading-[1.55]">
+              You&apos;ve applied for <strong className="text-[#2a303c]">{role.title}</strong>{" "}
+              ({role.department}). Keep your application number for updates.
+            </p>
+          </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 pt-2">
-          <Link
-            href="/careers"
-            className="flex-1 bg-[#1f9d55] hover:bg-[#188346] text-white font-bold text-[15px] py-3.5 px-6 rounded-[14px] text-center transition"
-          >
-            View other open roles
-          </Link>
-          <Link
-            href="/"
-            className="bg-white hover:bg-[#f7f6f3] border border-[#e2e4e8] text-[#2a303c] font-bold text-[15px] py-3.5 px-6 rounded-[14px] text-center transition"
-          >
-            Back to STEM PARK
-          </Link>
+          {/* Crisp Navy Application Card */}
+          <div className="bg-[#1e2430] text-white rounded-[20px] p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[11px] text-[#a3abb8] uppercase tracking-[0.6px]">
+                APPLICATION NUMBER
+              </span>
+              <span className="bg-[#2f3847] text-[#4cc384] font-mono font-bold text-[10px] px-2.5 py-1 rounded-full uppercase">
+                RECEIVED
+              </span>
+            </div>
+            <div className="font-mono font-bold text-[28px] sm:text-[34px] tracking-[1px]">
+              {draft.applicationNumber}
+            </div>
+            <div className="flex items-center gap-1.5">
+              {STRAND_COLORS.map((color) => (
+                <span
+                  key={color}
+                  className="h-1 flex-1 rounded-full"
+                  style={{ backgroundColor: color }}
+                />
+              ))}
+            </div>
+            <p className="text-[13px] text-[#a3abb8]">
+              Confirmation sent to {draft.phone} &amp; {draft.email}
+            </p>
+          </div>
+
+          <div className="space-y-2.5 pt-1">
+            <h2 className="font-heading font-bold text-[17px] text-[#2a303c]">
+              What happens next
+            </h2>
+            <ol className="space-y-2 text-[14px] text-[#636b78] list-decimal pl-5 leading-[1.55]">
+              <li>HR reviews your application and contacts shortlisted candidates via SMS/WhatsApp and email.</li>
+              <li>Shortlisted applicants receive interview details plus instructions to bring their original NIN slip and signed guarantor form.</li>
+              <li>We confirm your guarantor and identity before issuing an offer.</li>
+            </ol>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <Link
+              href="/careers"
+              className="flex-1 bg-[#1f9d55] hover:bg-[#188346] text-white font-bold text-[15px] py-3.5 px-5 rounded-[14px] text-center transition"
+            >
+              View other roles
+            </Link>
+            <Link
+              href="/"
+              className="bg-white hover:bg-[#f7f6f3] border border-[#e2e4e8] text-[#2a303c] font-bold text-[15px] py-3.5 px-5 rounded-[14px] text-center transition"
+            >
+              Home
+            </Link>
+          </div>
         </div>
       </div>
     )
@@ -455,52 +463,61 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
 
   return (
     <div className="space-y-6">
-      {/* Role Header Strip */}
-      <div className="bg-[#1e2430] text-white rounded-[22px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <span className="font-mono font-bold text-[11px] tracking-[0.52px] text-[#4cc384] uppercase">
-            APPLYING FOR · {role.department}
+      {/* Clean Light Header */}
+      <div className="space-y-4">
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-2">
+              <span
+                className="w-2 h-2 rounded-full"
+                style={{ backgroundColor: role.accentColor }}
+              />
+              <span className="font-mono font-bold text-[11px] tracking-[0.5px] text-[#636b78] uppercase">
+                {role.department} · {formatNairaMonthly(role.monthlySalary)}/mo
+              </span>
+            </div>
+            <h1 className="font-heading font-extrabold text-[26px] sm:text-[32px] leading-tight text-[#2a303c]">
+              {role.title}
+            </h1>
+          </div>
+          <span className="font-mono font-bold text-[12px] text-[#636b78] bg-white border border-[#e2e4e8] px-3 py-1.5 rounded-full whitespace-nowrap mt-1">
+            {draft.step === 0 ? "Start" : `Step ${draft.step} / 5`}
           </span>
-          <h1 className="font-heading font-extrabold text-[24px] sm:text-[30px] leading-tight mt-0.5">
-            {role.title}
-          </h1>
-          <p className="text-[13.5px] text-[#a3abb8] mt-1">
-            {formatNairaMonthly(role.monthlySalary)} / month · {role.location}
-          </p>
         </div>
-        <div className="text-[12.5px] font-mono text-[#e9ecf2] bg-[#262e3b] px-3.5 py-2 rounded-[12px] w-fit">
-          Step {draft.step} of 5 · {STEP_LABELS[draft.step]}
+
+        {/* Minimal Progress Bar */}
+        <div className="space-y-2">
+          <div className="w-full h-1.5 bg-[#e2e4e8] rounded-full overflow-hidden">
+            <div
+              className="h-full bg-[#1f9d55] rounded-full transition-all duration-300"
+              style={{ width: `${Math.max(10, progressPct)}%` }}
+            />
+          </div>
+          <div className="grid grid-cols-6 gap-1 text-center">
+            {STEP_LABELS.map((lbl, idx) => (
+              <span
+                key={lbl}
+                className={`font-body text-[11px] font-semibold truncate ${
+                  idx === draft.step
+                    ? "text-[#1f9d55]"
+                    : idx < draft.step
+                      ? "text-[#2a303c]"
+                      : "text-[#636b78]/50"
+                }`}
+              >
+                {lbl}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Progress Bar */}
-      <div className="space-y-2">
-        <div className="w-full h-2 bg-[#e2e4e8] rounded-full overflow-hidden">
-          <div
-            className="h-full bg-[#1f9d55] rounded-full transition-all duration-300"
-            style={{ width: `${Math.max(8, progressPct)}%` }}
-          />
-        </div>
-        <div className="grid grid-cols-6 gap-1 text-center">
-          {STEP_LABELS.map((lbl, idx) => (
-            <span
-              key={lbl}
-              className={`font-mono text-[10.5px] sm:text-[11px] font-bold truncate ${
-                idx <= draft.step ? "text-[#1f9d55]" : "text-[#636b78]/60"
-              }`}
-            >
-              {lbl}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* Restored Draft Notice */}
+      {/* Restored Draft Pill */}
       {restoredFromDraft && (
-        <div className="bg-[#e3f4ea] border border-[#1f9d55]/30 rounded-[16px] px-4 py-3 flex items-center justify-between gap-3 text-[13.5px] text-[#2a303c]">
+        <div className="bg-white border border-[#1f9d55]/30 rounded-[14px] px-4 py-3 flex items-center justify-between gap-3 text-[13px] text-[#636b78]">
           <span>
-            <strong className="text-[#1f9d55]">Saved draft loaded.</strong> Your
-            progress is saved automatically for 14 days.
+            <strong className="text-[#1f9d55]">Draft restored.</strong> Saved
+            automatically on this device for 14 days.
           </span>
           <button
             type="button"
@@ -512,91 +529,91 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
               setOtpInput("")
               setErrors({})
             }}
-            className="text-[12.5px] font-bold text-[#636b78] hover:text-[#dc2626] whitespace-nowrap underline"
+            className="font-semibold text-[#636b78] hover:text-[#dc2626] whitespace-nowrap"
           >
-            Start fresh
+            Reset
           </button>
         </div>
       )}
 
-      {/* Main Step Card */}
-      <div className="bg-white border border-[#e2e4e8] rounded-[24px] p-5 sm:p-8 space-y-6">
+      {/* Calm Single White Form Card */}
+      <div className="bg-white border border-[#e2e4e8] rounded-[22px] p-5 sm:p-8 space-y-6 shadow-[0_4px_24px_rgb(30,36,48,0.03)]">
         {/* ================= STEP 0: START & VERIFY ================= */}
         {draft.step === 0 && (
           <div className="space-y-5">
-            <div className="space-y-1.5">
-              <h2 className="font-heading font-extrabold text-[24px] sm:text-[28px] text-[#2a303c]">
-                Start your application
+            <div className="space-y-1">
+              <h2 className="font-heading font-extrabold text-[22px] sm:text-[24px] text-[#2a303c]">
+                Verify your contact details
               </h2>
-              <p className="font-body text-[14.5px] text-[#636b78] leading-[1.5]">
-                Enter your WhatsApp phone number and email. We send a one-time 6-digit
-                code to confirm them and let you resume later if you stop halfway.
+              <p className="font-body text-[14px] text-[#636b78] leading-[1.55]">
+                Enter your WhatsApp phone and email. A one-time code confirms them and
+                lets you pick up where you left off.
               </p>
             </div>
 
-            <div className="bg-[#fdf0dc] rounded-[14px] p-4 text-[13.5px] text-[#2a303c]">
-              <strong className="text-[#9a5504]">Shifts:</strong> {SHIFTS_NOTICE}
-            </div>
+            <p className="text-[13.5px] text-[#636b78] bg-[#f7f6f3] rounded-[12px] px-4 py-3">
+              <strong className="text-[#2a303c]">Shifts:</strong> {SHIFTS_NOTICE}
+            </p>
 
             {duplicateAppNo && (
-              <div className="bg-[#fce4e4] border border-[#dc2626]/30 rounded-[14px] p-4 text-[14px] text-[#2a303c] space-y-1">
+              <div className="bg-[#fce4e4] rounded-[12px] p-4 text-[13.5px] text-[#2a303c] space-y-1">
                 <p className="font-bold text-[#dc2626]">
-                  Active application already found ({duplicateAppNo})
+                  You already have an active application ({duplicateAppNo})
                 </p>
-                <p className="text-[13.5px]">
-                  Only one active application per role is allowed per phone number. You
-                  can still apply for other open roles at STEM Park.
+                <p>
+                  Only one active application per role is allowed per phone number.
                 </p>
               </div>
             )}
 
-            <div>
-              <label className={labelClass}>Phone number (WhatsApp) *</label>
-              <input
-                type="tel"
-                value={draft.phone}
-                onChange={(e) => updateField("phone", e.target.value)}
-                placeholder="e.g. 0803 123 4567 or +2348031234567"
-                className={inputClass}
-              />
-              {errors.phone && <p className={errClass}>{errors.phone}</p>}
-            </div>
+            <div className="space-y-4">
+              <div>
+                <label className={labelClass}>Phone number (WhatsApp) *</label>
+                <input
+                  type="tel"
+                  value={draft.phone}
+                  onChange={(e) => updateField("phone", e.target.value)}
+                  placeholder="0803 123 4567"
+                  className={inputClass}
+                />
+                {errors.phone && <p className={errClass}>{errors.phone}</p>}
+              </div>
 
-            <div>
-              <label className={labelClass}>Email address *</label>
-              <input
-                type="email"
-                value={draft.email}
-                onChange={(e) => updateField("email", e.target.value)}
-                placeholder="you@example.com"
-                className={inputClass}
-              />
-              {errors.email && <p className={errClass}>{errors.email}</p>}
+              <div>
+                <label className={labelClass}>Email address *</label>
+                <input
+                  type="email"
+                  value={draft.email}
+                  onChange={(e) => updateField("email", e.target.value)}
+                  placeholder="you@example.com"
+                  className={inputClass}
+                />
+                {errors.email && <p className={errClass}>{errors.email}</p>}
+              </div>
             </div>
 
             {!codeSent ? (
               <button
                 type="button"
                 onClick={handleSendCode}
-                className="w-full bg-[#1f9d55] hover:bg-[#188346] active:scale-[0.99] text-white font-bold text-[16px] py-4 rounded-[14px] transition shadow-sm"
+                className="w-full bg-[#1f9d55] hover:bg-[#188346] active:scale-[0.99] text-white font-bold text-[15.5px] py-3.5 rounded-[14px] transition"
               >
                 Send verification code
               </button>
             ) : (
-              <div className="space-y-4 pt-2 border-t border-[#e2e4e8]">
-                <div className="bg-[#e3f4ea] rounded-[14px] p-4 text-[13.5px] text-[#2a303c]">
-                  <strong className="text-[#1f9d55]">Code sent!</strong> Enter the
-                  6-digit code sent to <strong>{draft.phone}</strong> /{" "}
-                  <strong>{draft.email}</strong>.
-                  <span className="block text-[12px] text-[#636b78] mt-1">
-                    Preview mode: enter any 6 digits (e.g.{" "}
+              <div className="space-y-4 pt-4 border-t border-[#e2e4e8]/80">
+                <div className="bg-[#e3f4ea]/70 rounded-[12px] px-4 py-3 text-[13.5px] text-[#2a303c]">
+                  <strong className="text-[#1f9d55]">Code sent</strong> to{" "}
+                  {draft.phone} &amp; {draft.email}.
+                  <span className="block text-[12px] text-[#636b78] mt-0.5">
+                    Enter any 6 digits (e.g.{" "}
                     <span className="font-mono font-bold text-[#2a303c]">482190</span>)
-                    to verify and continue.
+                    to continue.
                   </span>
                 </div>
 
                 <div>
-                  <label className={labelClass}>6-digit verification code *</label>
+                  <label className={labelClass}>6-digit code *</label>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -616,20 +633,20 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                   {errors.otp && <p className={errClass}>{errors.otp}</p>}
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-3">
+                <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={handleVerifyCode}
-                    className="flex-1 bg-[#1f9d55] hover:bg-[#188346] text-white font-bold text-[16px] py-4 rounded-[14px] transition shadow-sm"
+                    className="flex-1 bg-[#1f9d55] hover:bg-[#188346] text-white font-bold text-[15.5px] py-3.5 rounded-[14px] transition"
                   >
-                    Verify &amp; continue to Step 1
+                    Verify &amp; continue
                   </button>
                   <button
                     type="button"
                     onClick={() => setCodeSent(false)}
-                    className="bg-white border border-[#e2e4e8] text-[#636b78] font-bold text-[14px] py-3.5 px-5 rounded-[14px]"
+                    className="px-4 py-3.5 rounded-[14px] border border-[#e2e4e8] text-[14px] font-semibold text-[#636b78] hover:text-[#2a303c]"
                   >
-                    Change contact
+                    Edit
                   </button>
                 </div>
               </div>
@@ -640,34 +657,28 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
         {/* ================= STEP 1: PERSONAL DETAILS ================= */}
         {draft.step === 1 && (
           <div className="space-y-5">
-            <div>
-              <span className="font-mono font-bold text-[11px] text-[#1f9d55] uppercase">
-                STEP 1 OF 5
-              </span>
-              <h2 className="font-heading font-extrabold text-[24px] sm:text-[28px] text-[#2a303c]">
-                Personal details
-              </h2>
-            </div>
+            <h2 className="font-heading font-extrabold text-[22px] sm:text-[24px] text-[#2a303c]">
+              Personal details
+            </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div>
                 <label className={labelClass}>First name *</label>
                 <input
                   type="text"
                   value={draft.firstName}
                   onChange={(e) => updateField("firstName", e.target.value)}
-                  placeholder="First name"
                   className={inputClass}
                 />
                 {errors.firstName && <p className={errClass}>{errors.firstName}</p>}
               </div>
               <div>
-                <label className={labelClass}>Middle name (optional)</label>
+                <label className={labelClass}>Middle name</label>
                 <input
                   type="text"
                   value={draft.middleName}
                   onChange={(e) => updateField("middleName", e.target.value)}
-                  placeholder="Middle name"
+                  placeholder="Optional"
                   className={inputClass}
                 />
               </div>
@@ -677,14 +688,13 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                   type="text"
                   value={draft.surname}
                   onChange={(e) => updateField("surname", e.target.value)}
-                  placeholder="Surname"
                   className={inputClass}
                 />
                 {errors.surname && <p className={errClass}>{errors.surname}</p>}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div>
                 <label className={labelClass}>Date of birth (18+) *</label>
                 <input
@@ -702,7 +712,7 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                   onChange={(e) => updateField("gender", e.target.value)}
                   className={inputClass}
                 >
-                  <option value="">Select gender</option>
+                  <option value="">Select</option>
                   <option value="Female">Female</option>
                   <option value="Male">Male</option>
                   <option value="Prefer not to say">Prefer not to say</option>
@@ -710,13 +720,13 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                 {errors.gender && <p className={errClass}>{errors.gender}</p>}
               </div>
               <div>
-                <label className={labelClass}>Marital status (optional)</label>
+                <label className={labelClass}>Marital status</label>
                 <select
                   value={draft.maritalStatus}
                   onChange={(e) => updateField("maritalStatus", e.target.value)}
                   className={inputClass}
                 >
-                  <option value="">Select status</option>
+                  <option value="">Optional</option>
                   <option value="Single">Single</option>
                   <option value="Married">Married</option>
                   <option value="Other">Other</option>
@@ -724,17 +734,7 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className={labelClass}>Phone (WhatsApp) · Verified</label>
-                <input
-                  type="tel"
-                  value={draft.phone}
-                  onChange={(e) => updateField("phone", e.target.value)}
-                  className={`${inputClass} bg-[#f7f6f3]`}
-                />
-                {errors.phone && <p className={errClass}>{errors.phone}</p>}
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label className={labelClass}>Alternative phone (optional)</label>
                 <input
@@ -747,43 +747,51 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                 {errors.altPhone && <p className={errClass}>{errors.altPhone}</p>}
               </div>
               <div>
-                <label className={labelClass}>Email · Verified</label>
-                <input
-                  type="email"
-                  value={draft.email}
-                  onChange={(e) => updateField("email", e.target.value)}
-                  className={`${inputClass} bg-[#f7f6f3]`}
-                />
-                {errors.email && <p className={errClass}>{errors.email}</p>}
+                <label className={labelClass}>Highest education *</label>
+                <select
+                  value={draft.highestEducation}
+                  onChange={(e) => updateField("highestEducation", e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="">Select level</option>
+                  {EDUCATION_OPTIONS.map((ed) => (
+                    <option key={ed} value={ed}>
+                      {ed}
+                    </option>
+                  ))}
+                </select>
+                {errors.highestEducation && (
+                  <p className={errClass}>{errors.highestEducation}</p>
+                )}
               </div>
             </div>
 
-            {/* Residential Address */}
-            <div className="pt-2 border-t border-[#e2e4e8]/70 space-y-4">
-              <h3 className="font-heading font-bold text-[17px] text-[#2a303c]">
-                Residential address
-              </h3>
+            {/* Residential address */}
+            <div className="pt-4 border-t border-[#e2e4e8]/70 space-y-3.5">
+              <p className="font-mono font-bold text-[11px] tracking-[0.5px] text-[#636b78] uppercase">
+                RESIDENTIAL ADDRESS
+              </p>
               <div>
-                <label className={labelClass}>House number &amp; street *</label>
+                <label className={labelClass}>Street address *</label>
                 <input
                   type="text"
                   value={draft.residentialAddress}
                   onChange={(e) => updateField("residentialAddress", e.target.value)}
-                  placeholder="e.g. Plot 14, Crescent Road"
+                  placeholder="House number & street"
                   className={inputClass}
                 />
                 {errors.residentialAddress && (
                   <p className={errClass}>{errors.residentialAddress}</p>
                 )}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <div>
-                  <label className={labelClass}>Area / District *</label>
+                  <label className={labelClass}>Area *</label>
                   <input
                     type="text"
                     value={draft.residentialArea}
                     onChange={(e) => updateField("residentialArea", e.target.value)}
-                    placeholder="e.g. Life Camp, Gwarinpa"
+                    placeholder="e.g. Life Camp"
                     className={inputClass}
                   />
                   {errors.residentialArea && (
@@ -796,7 +804,6 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                     type="text"
                     value={draft.residentialCity}
                     onChange={(e) => updateField("residentialCity", e.target.value)}
-                    placeholder="Abuja"
                     className={inputClass}
                   />
                   {errors.residentialCity && (
@@ -810,7 +817,7 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                     onChange={(e) => updateField("residentialState", e.target.value)}
                     className={inputClass}
                   >
-                    <option value="">Select state</option>
+                    <option value="">Select</option>
                     {NIGERIAN_STATES.map((st) => (
                       <option key={st} value={st}>
                         {st}
@@ -824,8 +831,8 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
               </div>
             </div>
 
-            {/* Origin & Education */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[#e2e4e8]/70">
+            {/* State of origin */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-4 border-t border-[#e2e4e8]/70">
               <div>
                 <label className={labelClass}>State of origin *</label>
                 <select
@@ -836,7 +843,7 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                   }}
                   className={inputClass}
                 >
-                  <option value="">Select state of origin</option>
+                  <option value="">Select state</option>
                   {NIGERIAN_STATES.map((st) => (
                     <option key={st} value={st}>
                       {st}
@@ -848,15 +855,15 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                 )}
               </div>
               <div>
-                <label className={labelClass}>LGA *</label>
+                <label className={labelClass}>Local Government Area (LGA) *</label>
                 <select
                   value={draft.lga}
                   disabled={!draft.stateOfOrigin}
                   onChange={(e) => updateField("lga", e.target.value)}
-                  className={`${inputClass} disabled:bg-[#f7f6f3] disabled:text-[#636b78]`}
+                  className={`${inputClass} disabled:opacity-60`}
                 >
                   <option value="">
-                    {draft.stateOfOrigin ? "Select LGA" : "Choose state first"}
+                    {draft.stateOfOrigin ? "Select LGA" : "Select state first"}
                   </option>
                   {lgasForState.map((lga) => (
                     <option key={lga} value={lga}>
@@ -866,39 +873,20 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                 </select>
                 {errors.lga && <p className={errClass}>{errors.lga}</p>}
               </div>
-              <div>
-                <label className={labelClass}>Highest education *</label>
-                <select
-                  value={draft.highestEducation}
-                  onChange={(e) => updateField("highestEducation", e.target.value)}
-                  className={inputClass}
-                >
-                  <option value="">Select education</option>
-                  {EDUCATION_OPTIONS.map((ed) => (
-                    <option key={ed} value={ed}>
-                      {ed}
-                    </option>
-                  ))}
-                </select>
-                {errors.highestEducation && (
-                  <p className={errClass}>{errors.highestEducation}</p>
-                )}
-              </div>
             </div>
 
-            {/* Next of Kin */}
-            <div className="pt-2 border-t border-[#e2e4e8]/70 space-y-4">
-              <h3 className="font-heading font-bold text-[17px] text-[#2a303c]">
-                Next of kin
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* Next of kin */}
+            <div className="pt-4 border-t border-[#e2e4e8]/70 space-y-3.5">
+              <p className="font-mono font-bold text-[11px] tracking-[0.5px] text-[#636b78] uppercase">
+                NEXT OF KIN
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <div>
                   <label className={labelClass}>Full name *</label>
                   <input
                     type="text"
                     value={draft.nextOfKinName}
                     onChange={(e) => updateField("nextOfKinName", e.target.value)}
-                    placeholder="Next of kin name"
                     className={inputClass}
                   />
                   {errors.nextOfKinName && (
@@ -913,7 +901,7 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                     onChange={(e) =>
                       updateField("nextOfKinRelationship", e.target.value)
                     }
-                    placeholder="e.g. Sister, Mother, Spouse"
+                    placeholder="e.g. Sister"
                     className={inputClass}
                   />
                   {errors.nextOfKinRelationship && (
@@ -921,7 +909,7 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                   )}
                 </div>
                 <div>
-                  <label className={labelClass}>Phone number *</label>
+                  <label className={labelClass}>Phone *</label>
                   <input
                     type="tel"
                     value={draft.nextOfKinPhone}
@@ -941,27 +929,13 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
         {/* ================= STEP 2: ROLE QUESTIONS ================= */}
         {draft.step === 2 && (
           <div className="space-y-5">
-            <div>
-              <span className="font-mono font-bold text-[11px] text-[#1f9d55] uppercase">
-                STEP 2 OF 5
-              </span>
-              <h2 className="font-heading font-extrabold text-[24px] sm:text-[28px] text-[#2a303c]">
-                Experience &amp; shifts
-              </h2>
-            </div>
+            <h2 className="font-heading font-extrabold text-[22px] sm:text-[24px] text-[#2a303c]">
+              Experience &amp; shifts
+            </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div>
-                <label className={labelClass}>Role applying for</label>
-                <input
-                  type="text"
-                  readOnly
-                  value={role.title}
-                  className={`${inputClass} bg-[#f7f6f3] font-bold`}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Years of experience in this role *</label>
+                <label className={labelClass}>Years of experience *</label>
                 <input
                   type="number"
                   min={0}
@@ -987,14 +961,24 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                   <p className={errClass}>{errors.earliestStartDate}</p>
                 )}
               </div>
+              <div>
+                <label className={labelClass}>Expected salary (₦)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={draft.expectedSalary}
+                  onChange={(e) => updateField("expectedSalary", e.target.value)}
+                  placeholder="Optional"
+                  className={inputClass}
+                />
+              </div>
             </div>
 
-            {/* Available shifts multi-select */}
             <div>
               <label className={labelClass}>
-                Available shifts * (STEM Park runs 24 hours — select all you can work)
+                Available shifts * (select all you can work)
               </label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {SHIFT_OPTIONS.map((shift) => {
                   const selected = draft.availableShifts.includes(shift)
                   return (
@@ -1002,13 +986,13 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                       key={shift}
                       type="button"
                       onClick={() => toggleShift(shift)}
-                      className={`py-3 px-4 rounded-[12px] font-bold text-[14px] border transition text-center ${
+                      className={`py-2.5 px-3 rounded-[11px] font-semibold text-[14px] border transition ${
                         selected
                           ? "bg-[#1f9d55] border-[#1f9d55] text-white"
-                          : "bg-white border-[#e2e4e8] text-[#2a303c] hover:bg-[#f7f6f3]"
+                          : "bg-[#faf9f7] border-[#e2e4e8] text-[#2a303c] hover:bg-white"
                       }`}
                     >
-                      {selected ? `✓ ${shift}` : shift}
+                      {shift}
                     </button>
                   )
                 })}
@@ -1018,27 +1002,12 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
               )}
             </div>
 
-            {/* Expected salary (optional) */}
-            <div className="max-w-sm">
-              <label className={labelClass}>
-                Expected monthly salary (₦) (optional)
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={draft.expectedSalary}
-                onChange={(e) => updateField("expectedSalary", e.target.value)}
-                placeholder={`Role pays ${formatNairaMonthly(role.monthlySalary)}`}
-                className={inputClass}
-              />
-            </div>
-
-            {/* Previous employers (up to 3) */}
-            <div className="pt-2 border-t border-[#e2e4e8]/70 space-y-3">
+            {/* Previous employers */}
+            <div className="pt-4 border-t border-[#e2e4e8]/70 space-y-3">
               <div className="flex items-center justify-between">
-                <label className="font-heading font-bold text-[16px] text-[#2a303c]">
-                  Previous employers &amp; positions (optional, up to 3)
-                </label>
+                <p className="font-mono font-bold text-[11px] tracking-[0.5px] text-[#636b78] uppercase">
+                  PREVIOUS EMPLOYERS (OPTIONAL, UP TO 3)
+                </p>
                 {draft.previousEmployers.length < 3 && (
                   <button
                     type="button"
@@ -1048,18 +1017,15 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                         { employer: "", position: "" },
                       ])
                     }
-                    className="text-[13px] font-bold text-[#1f9d55] hover:underline"
+                    className="text-[13px] font-bold text-[#1f9d55]"
                   >
-                    + Add another
+                    + Add
                   </button>
                 )}
               </div>
 
               {draft.previousEmployers.map((item, idx) => (
-                <div
-                  key={idx}
-                  className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#f7f6f3] p-3.5 rounded-[14px]"
-                >
+                <div key={idx} className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <input
                     type="text"
                     value={item.employer}
@@ -1068,7 +1034,7 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                       next[idx] = { ...next[idx], employer: e.target.value }
                       updateField("previousEmployers", next)
                     }}
-                    placeholder={`Employer ${idx + 1} name`}
+                    placeholder={`Employer ${idx + 1}`}
                     className={inputClass}
                   />
                   <div className="flex gap-2">
@@ -1092,8 +1058,8 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                             draft.previousEmployers.filter((_, i) => i !== idx)
                           )
                         }
-                        className="px-3 rounded-[12px] border border-[#e2e4e8] bg-white text-[#636b78] hover:text-[#dc2626]"
-                        aria-label="Remove employer"
+                        className="px-3 rounded-[12px] border border-[#e2e4e8] text-[#636b78] hover:text-[#dc2626]"
+                        aria-label="Remove"
                       >
                         ✕
                       </button>
@@ -1103,12 +1069,11 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
               ))}
             </div>
 
-            {/* Role-specific questions */}
             {role.roleQuestions.length > 0 && (
-              <div className="pt-2 border-t border-[#e2e4e8]/70 space-y-4">
-                <h3 className="font-heading font-bold text-[17px] text-[#2a303c]">
-                  Questions for {role.title}
-                </h3>
+              <div className="pt-4 border-t border-[#e2e4e8]/70 space-y-4">
+                <p className="font-mono font-bold text-[11px] tracking-[0.5px] text-[#636b78] uppercase">
+                  ROLE QUESTIONS · {role.title}
+                </p>
                 {role.roleQuestions.map((q) => {
                   const val = draft.roleAnswers[q.id] || ""
                   const setAns = (answer: string) => {
@@ -1122,19 +1087,19 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                   return (
                     <div key={q.id}>
                       <label className={labelClass}>
-                        {q.label} {q.required ? "*" : "(optional)"}
+                        {q.label} {q.required ? "*" : ""}
                       </label>
                       {q.type === "yes_no" ? (
-                        <div className="flex gap-3">
+                        <div className="flex gap-2.5">
                           {["Yes", "No"].map((opt) => (
                             <button
                               key={opt}
                               type="button"
                               onClick={() => setAns(opt)}
-                              className={`flex-1 sm:flex-none sm:w-28 py-2.5 rounded-[12px] font-bold text-[14px] border transition ${
+                              className={`w-24 py-2.5 rounded-[11px] font-semibold text-[14px] border transition ${
                                 val === opt
                                   ? "bg-[#1f9d55] border-[#1f9d55] text-white"
-                                  : "bg-white border-[#e2e4e8] text-[#2a303c]"
+                                  : "bg-[#faf9f7] border-[#e2e4e8] text-[#2a303c]"
                               }`}
                             >
                               {opt}
@@ -1147,7 +1112,7 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                           onChange={(e) => setAns(e.target.value)}
                           className={inputClass}
                         >
-                          <option value="">Select an option</option>
+                          <option value="">Select</option>
                           {(q.options ?? []).map((opt) => (
                             <option key={opt} value={opt}>
                               {opt}
@@ -1177,20 +1142,17 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
         {/* ================= STEP 3: IDENTITY ================= */}
         {draft.step === 3 && (
           <div className="space-y-5">
-            <div>
-              <span className="font-mono font-bold text-[11px] text-[#1f9d55] uppercase">
-                STEP 3 OF 5
-              </span>
-              <h2 className="font-heading font-extrabold text-[24px] sm:text-[28px] text-[#2a303c]">
+            <div className="space-y-1">
+              <h2 className="font-heading font-extrabold text-[22px] sm:text-[24px] text-[#2a303c]">
                 Identity &amp; documents
               </h2>
-              <p className="font-body text-[14px] text-[#636b78] mt-1">
-                Your BVN is collected as an 11-digit number only (no BVN document needed).
-                All sensitive files are stored privately under NDPA 2023.
+              <p className="text-[14px] text-[#636b78]">
+                BVN is collected as an 11-digit number only. All uploads are stored
+                privately under NDPA 2023.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label className={labelClass}>NIN (11 digits) *</label>
                 <input
@@ -1201,7 +1163,7 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                   onChange={(e) =>
                     updateField("nin", e.target.value.replace(/\D/g, ""))
                   }
-                  placeholder="11-digit National Identification Number"
+                  placeholder="11 digits"
                   className={`${inputClass} font-mono tracking-wider`}
                 />
                 {errors.nin && <p className={errClass}>{errors.nin}</p>}
@@ -1216,94 +1178,90 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                   onChange={(e) =>
                     updateField("bvn", e.target.value.replace(/\D/g, ""))
                   }
-                  placeholder="11-digit Bank Verification Number"
+                  placeholder="11 digits"
                   className={`${inputClass} font-mono tracking-wider`}
                 />
                 {errors.bvn && <p className={errClass}>{errors.bvn}</p>}
               </div>
             </div>
 
-            {/* Passport Photo with 600x600 square crop & camera support */}
-            <div className="bg-[#f7f6f3] border border-[#e2e4e8] rounded-[18px] p-5 space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            {/* Clean Passport Upload Row */}
+            <div className="pt-4 border-t border-[#e2e4e8]/70 space-y-3">
+              <div className="flex items-start justify-between gap-4">
                 <div>
-                  <label className="font-body font-bold text-[14px] text-[#2a303c]">
-                    Passport photograph *
-                  </label>
+                  <label className={labelClass}>Passport photograph *</label>
                   <p className="text-[12.5px] text-[#636b78]">
-                    Clear face on a plain background · JPG or PNG, max 5 MB · Auto-cropped
-                    to 600 × 600 px
+                    Clear face on plain background · JPG/PNG, max 5 MB · auto-cropped to
+                    600×600 px
                   </p>
                 </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                 {draft.passportPhoto?.previewDataUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={draft.passportPhoto.previewDataUrl}
-                    alt="Applicant passport preview"
-                    className="w-24 h-24 rounded-[14px] object-cover border border-[#e2e4e8]"
+                    alt="Passport preview"
+                    className="w-16 h-16 rounded-[12px] object-cover border border-[#e2e4e8] flex-shrink-0"
                   />
                 )}
-                <div className="flex flex-wrap gap-2.5">
-                  <label className="cursor-pointer bg-[#1e2430] hover:bg-[#2c3545] text-white font-bold text-[13.5px] px-4 py-2.5 rounded-[12px] transition">
-                    {uploadingField === "passportPhoto"
-                      ? "Compressing…"
-                      : draft.passportPhoto
-                        ? "Replace photo"
-                        : "Upload photo"}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png"
-                      className="hidden"
-                      onChange={(e) =>
-                        handleFileChange(
-                          e.target.files?.[0],
-                          "passport",
-                          "passportPhoto"
-                        )
-                      }
-                    />
-                  </label>
-                  <label className="cursor-pointer bg-white hover:bg-[#f3f4f6] border border-[#e2e4e8] text-[#2a303c] font-bold text-[13.5px] px-4 py-2.5 rounded-[12px] transition">
-                    Take with camera
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png"
-                      capture="user"
-                      className="hidden"
-                      onChange={(e) =>
-                        handleFileChange(
-                          e.target.files?.[0],
-                          "passport",
-                          "passportPhoto"
-                        )
-                      }
-                    />
-                  </label>
-                </div>
               </div>
-              {draft.passportPhoto && (
-                <p className="text-[12.5px] text-[#1f9d55] font-medium">
-                  ✓ Ready ({Math.max(1, Math.round(draft.passportPhoto.size / 1024))} KB,
-                  600×600 px)
-                </p>
-              )}
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <label className="cursor-pointer bg-[#1e2430] hover:bg-[#2c3545] text-white font-semibold text-[13.5px] px-4 py-2.5 rounded-[11px] transition">
+                  {uploadingField === "passportPhoto"
+                    ? "Compressing…"
+                    : draft.passportPhoto
+                      ? "Replace photo"
+                      : "Upload photo"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    className="hidden"
+                    onChange={(e) =>
+                      handleFileChange(
+                        e.target.files?.[0],
+                        "passport",
+                        "passportPhoto"
+                      )
+                    }
+                  />
+                </label>
+                <label className="cursor-pointer bg-[#faf9f7] hover:bg-white border border-[#e2e4e8] text-[#2a303c] font-semibold text-[13.5px] px-4 py-2.5 rounded-[11px] transition">
+                  Use camera
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    capture="user"
+                    className="hidden"
+                    onChange={(e) =>
+                      handleFileChange(
+                        e.target.files?.[0],
+                        "passport",
+                        "passportPhoto"
+                      )
+                    }
+                  />
+                </label>
+                {draft.passportPhoto && (
+                  <span className="text-[12.5px] font-medium text-[#1f9d55]">
+                    ✓ Ready ({Math.max(1, Math.round(draft.passportPhoto.size / 1024))}{" "}
+                    KB)
+                  </span>
+                )}
+              </div>
               {errors.passportPhoto && (
                 <p className={errClass}>{errors.passportPhoto}</p>
               )}
             </div>
 
-            {/* Optional NIN Slip & CV */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="bg-[#f7f6f3] border border-[#e2e4e8] rounded-[16px] p-4 space-y-2.5">
-                <label className="block font-bold text-[13.5px] text-[#2a303c]">
-                  NIN slip or ID card (optional)
-                </label>
-                <p className="text-[12px] text-[#636b78]">JPG, PNG or PDF · max 5 MB</p>
-                <label className="inline-block cursor-pointer bg-white border border-[#e2e4e8] hover:border-[#1f9d55] text-[#2a303c] font-bold text-[13px] px-3.5 py-2 rounded-[10px]">
-                  {draft.ninSlip ? "Change file" : "Choose file"}
+            {/* Optional Files */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-4 border-t border-[#e2e4e8]/70">
+              <div className="rounded-[14px] border border-[#e2e4e8] bg-[#faf9f7] p-4 space-y-2">
+                <span className="block font-semibold text-[13.5px] text-[#2a303c]">
+                  NIN slip or ID card{" "}
+                  <span className="font-normal text-[#636b78]">(optional)</span>
+                </span>
+                <label className="inline-block cursor-pointer text-[13px] font-bold text-[#1f9d55] hover:underline">
+                  {draft.ninSlip ? `✓ ${draft.ninSlip.name}` : "Upload JPG, PNG or PDF"}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,application/pdf"
@@ -1313,21 +1271,16 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                     }
                   />
                 </label>
-                {draft.ninSlip && (
-                  <p className="text-[12.5px] text-[#1f9d55] font-medium truncate">
-                    ✓ {draft.ninSlip.name}
-                  </p>
-                )}
                 {errors.ninSlip && <p className={errClass}>{errors.ninSlip}</p>}
               </div>
 
-              <div className="bg-[#f7f6f3] border border-[#e2e4e8] rounded-[16px] p-4 space-y-2.5">
-                <label className="block font-bold text-[13.5px] text-[#2a303c]">
-                  CV / Résumé (optional)
-                </label>
-                <p className="text-[12px] text-[#636b78]">PDF, DOC or DOCX · max 5 MB</p>
-                <label className="inline-block cursor-pointer bg-white border border-[#e2e4e8] hover:border-[#1f9d55] text-[#2a303c] font-bold text-[13px] px-3.5 py-2 rounded-[10px]">
-                  {draft.cvFile ? "Change CV" : "Choose CV"}
+              <div className="rounded-[14px] border border-[#e2e4e8] bg-[#faf9f7] p-4 space-y-2">
+                <span className="block font-semibold text-[13.5px] text-[#2a303c]">
+                  CV / Résumé{" "}
+                  <span className="font-normal text-[#636b78]">(optional)</span>
+                </span>
+                <label className="inline-block cursor-pointer text-[13px] font-bold text-[#1f9d55] hover:underline">
+                  {draft.cvFile ? `✓ ${draft.cvFile.name}` : "Upload PDF, DOC or DOCX"}
                   <input
                     type="file"
                     accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -1337,11 +1290,6 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                     }
                   />
                 </label>
-                {draft.cvFile && (
-                  <p className="text-[12.5px] text-[#1f9d55] font-medium truncate">
-                    ✓ {draft.cvFile.name}
-                  </p>
-                )}
                 {errors.cvFile && <p className={errClass}>{errors.cvFile}</p>}
               </div>
             </div>
@@ -1351,27 +1299,22 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
         {/* ================= STEP 4: GUARANTOR ================= */}
         {draft.step === 4 && (
           <div className="space-y-5">
-            <div>
-              <span className="font-mono font-bold text-[11px] text-[#1f9d55] uppercase">
-                STEP 4 OF 5
-              </span>
-              <h2 className="font-heading font-extrabold text-[24px] sm:text-[28px] text-[#2a303c]">
+            <div className="space-y-1">
+              <h2 className="font-heading font-extrabold text-[22px] sm:text-[24px] text-[#2a303c]">
                 Guarantor details
               </h2>
-              <p className="font-body text-[14px] text-[#636b78] mt-1">
-                One guarantor is required. Please ensure your guarantor has agreed to
-                share their details with STEM Park.
+              <p className="text-[14px] text-[#636b78]">
+                One guarantor is required. Make sure they agreed to share their details.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className={labelClass}>Guarantor full name *</label>
+                <label className={labelClass}>Full name *</label>
                 <input
                   type="text"
                   value={draft.guarantorFullName}
                   onChange={(e) => updateField("guarantorFullName", e.target.value)}
-                  placeholder="Guarantor's full name"
                   className={inputClass}
                 />
                 {errors.guarantorFullName && (
@@ -1379,7 +1322,7 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                 )}
               </div>
               <div>
-                <label className={labelClass}>Relationship to applicant *</label>
+                <label className={labelClass}>Relationship *</label>
                 <select
                   value={draft.guarantorRelationship}
                   onChange={(e) =>
@@ -1387,7 +1330,7 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                   }
                   className={inputClass}
                 >
-                  <option value="">Select relationship</option>
+                  <option value="">Select</option>
                   {GUARANTOR_RELATIONSHIPS.map((rel) => (
                     <option key={rel} value={rel}>
                       {rel}
@@ -1400,14 +1343,14 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className={labelClass}>Guarantor phone number *</label>
+                <label className={labelClass}>Phone number *</label>
                 <input
                   type="tel"
                   value={draft.guarantorPhone}
                   onChange={(e) => updateField("guarantorPhone", e.target.value)}
-                  placeholder="Must differ from your phone"
+                  placeholder="Different from yours"
                   className={inputClass}
                 />
                 {errors.guarantorPhone && (
@@ -1415,12 +1358,11 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                 )}
               </div>
               <div>
-                <label className={labelClass}>Guarantor email (optional)</label>
+                <label className={labelClass}>Email (optional)</label>
                 <input
                   type="email"
                   value={draft.guarantorEmail}
                   onChange={(e) => updateField("guarantorEmail", e.target.value)}
-                  placeholder="guarantor@example.com"
                   className={inputClass}
                 />
                 {errors.guarantorEmail && (
@@ -1430,12 +1372,11 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
             </div>
 
             <div>
-              <label className={labelClass}>Guarantor residential address *</label>
+              <label className={labelClass}>Residential address *</label>
               <input
                 type="text"
                 value={draft.guarantorAddress}
                 onChange={(e) => updateField("guarantorAddress", e.target.value)}
-                placeholder="Street, area, city"
                 className={inputClass}
               />
               {errors.guarantorAddress && (
@@ -1443,16 +1384,13 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className={labelClass}>
-                  Occupation, employer or business name *
-                </label>
+                <label className={labelClass}>Occupation / employer *</label>
                 <input
                   type="text"
                   value={draft.guarantorOccupation}
                   onChange={(e) => updateField("guarantorOccupation", e.target.value)}
-                  placeholder="e.g. Civil Servant, FCDA"
                   className={inputClass}
                 />
                 {errors.guarantorOccupation && (
@@ -1467,13 +1405,12 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                   onChange={(e) =>
                     updateField("guarantorOfficeAddress", e.target.value)
                   }
-                  placeholder="Workplace address"
                   className={inputClass}
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label className={labelClass}>Years known applicant *</label>
                 <input
@@ -1482,7 +1419,6 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                   max={60}
                   value={draft.guarantorYearsKnown}
                   onChange={(e) => updateField("guarantorYearsKnown", e.target.value)}
-                  placeholder="e.g. 5"
                   className={inputClass}
                 />
                 {errors.guarantorYearsKnown && (
@@ -1499,7 +1435,7 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                   onChange={(e) =>
                     updateField("guarantorNin", e.target.value.replace(/\D/g, ""))
                   }
-                  placeholder="11-digit NIN"
+                  placeholder="11 digits"
                   className={`${inputClass} font-mono tracking-wider`}
                 />
                 {errors.guarantorNin && (
@@ -1508,27 +1444,25 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
               </div>
             </div>
 
-            {/* Guarantor Photo & ID uploads */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="bg-[#f7f6f3] border border-[#e2e4e8] rounded-[16px] p-4 space-y-3">
-                <label className="block font-bold text-[13.5px] text-[#2a303c]">
-                  Guarantor passport photograph *
-                </label>
-                <p className="text-[12px] text-[#636b78]">JPG or PNG · max 5 MB</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-4 border-t border-[#e2e4e8]/70">
+              <div className="rounded-[14px] border border-[#e2e4e8] bg-[#faf9f7] p-4 space-y-2.5">
+                <span className="block font-semibold text-[13.5px] text-[#2a303c]">
+                  Guarantor photo *
+                </span>
                 {draft.guarantorPhoto?.previewDataUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={draft.guarantorPhoto.previewDataUrl}
-                    alt="Guarantor passport preview"
-                    className="w-16 h-16 rounded-[10px] object-cover border border-[#e2e4e8]"
+                    alt="Guarantor preview"
+                    className="w-14 h-14 rounded-[10px] object-cover border border-[#e2e4e8]"
                   />
                 )}
-                <label className="inline-block cursor-pointer bg-white border border-[#e2e4e8] hover:border-[#1f9d55] text-[#2a303c] font-bold text-[13px] px-3.5 py-2 rounded-[10px]">
+                <label className="inline-block cursor-pointer text-[13px] font-bold text-[#1f9d55] hover:underline">
                   {uploadingField === "guarantorPhoto"
                     ? "Compressing…"
                     : draft.guarantorPhoto
-                      ? "Replace photo"
-                      : "Upload photo"}
+                      ? "✓ Photo uploaded (replace)"
+                      : "Upload JPG or PNG"}
                   <input
                     type="file"
                     accept="image/jpeg,image/png"
@@ -1542,24 +1476,22 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                     }
                   />
                 </label>
-                {draft.guarantorPhoto && (
-                  <p className="text-[12px] text-[#1f9d55] font-medium">✓ Photo ready</p>
-                )}
                 {errors.guarantorPhoto && (
                   <p className={errClass}>{errors.guarantorPhoto}</p>
                 )}
               </div>
 
-              <div className="bg-[#f7f6f3] border border-[#e2e4e8] rounded-[16px] p-4 space-y-3">
-                <label className="block font-bold text-[13.5px] text-[#2a303c]">
-                  Guarantor ID *
-                </label>
+              <div className="rounded-[14px] border border-[#e2e4e8] bg-[#faf9f7] p-4 space-y-2.5">
+                <span className="block font-semibold text-[13.5px] text-[#2a303c]">
+                  Guarantor valid ID *
+                </span>
                 <p className="text-[12px] text-[#636b78]">
-                  NIN slip, driver&apos;s licence, voter&apos;s card or passport · JPG,
-                  PNG or PDF (max 5 MB)
+                  NIN slip, licence, voter&apos;s card or passport
                 </p>
-                <label className="inline-block cursor-pointer bg-white border border-[#e2e4e8] hover:border-[#1f9d55] text-[#2a303c] font-bold text-[13px] px-3.5 py-2 rounded-[10px]">
-                  {draft.guarantorId ? "Replace ID" : "Upload ID"}
+                <label className="inline-block cursor-pointer text-[13px] font-bold text-[#1f9d55] hover:underline">
+                  {draft.guarantorId
+                    ? `✓ ${draft.guarantorId.name}`
+                    : "Upload JPG, PNG or PDF"}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,application/pdf"
@@ -1573,57 +1505,41 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                     }
                   />
                 </label>
-                {draft.guarantorId && (
-                  <p className="text-[12px] text-[#1f9d55] font-medium truncate">
-                    ✓ {draft.guarantorId.name}
-                  </p>
-                )}
                 {errors.guarantorId && (
                   <p className={errClass}>{errors.guarantorId}</p>
                 )}
               </div>
             </div>
 
-            <div className="bg-[#e3ecfd] rounded-[14px] p-4 text-[13.5px] text-[#2a303c]">
-              <strong className="text-[#1e69c6]">Signed guarantor form:</strong> Required
-              at interview stage. If shortlisted, STEM Park will provide our guarantor
-              form for your guarantor to sign.
-            </div>
+            <p className="text-[13px] text-[#636b78]">
+              <strong className="text-[#2a303c]">Signed guarantor form:</strong> Required
+              at interview stage once shortlisted.
+            </p>
           </div>
         )}
 
         {/* ================= STEP 5: REVIEW & CONSENT ================= */}
         {draft.step === 5 && (
           <div className="space-y-6">
-            <div>
-              <span className="font-mono font-bold text-[11px] text-[#1f9d55] uppercase">
-                STEP 5 OF 5
-              </span>
-              <h2 className="font-heading font-extrabold text-[24px] sm:text-[28px] text-[#2a303c]">
-                Review &amp; submit
-              </h2>
-              <p className="font-body text-[14px] text-[#636b78] mt-1">
-                Check your details below, tick the declaration and consent boxes, and type
-                your full name to submit.
-              </p>
-            </div>
+            <h2 className="font-heading font-extrabold text-[22px] sm:text-[24px] text-[#2a303c]">
+              Review &amp; submit
+            </h2>
 
-            {/* Summary Sections */}
-            <div className="space-y-3">
-              <div className="bg-[#f7f6f3] rounded-[16px] p-4 space-y-1.5 text-[14px]">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono font-bold text-[11px] text-[#636b78] uppercase">
-                    PERSONAL DETAILS
+            <div className="divide-y divide-[#e2e4e8]/80 border border-[#e2e4e8] rounded-[16px] bg-[#faf9f7] px-4 sm:px-5">
+              <div className="py-3.5 space-y-1 text-[14px]">
+                <div className="flex justify-between">
+                  <span className="font-mono text-[11px] font-bold text-[#636b78] uppercase">
+                    PERSONAL
                   </span>
                   <button
                     type="button"
                     onClick={() => updateField("step", 1)}
-                    className="text-[12.5px] font-bold text-[#1f9d55] hover:underline"
+                    className="text-[12.5px] font-bold text-[#1f9d55]"
                   >
                     Edit
                   </button>
                 </div>
-                <p className="font-bold text-[#2a303c]">
+                <p className="font-semibold text-[#2a303c]">
                   {[draft.firstName, draft.middleName, draft.surname]
                     .filter(Boolean)
                     .join(" ")}
@@ -1632,74 +1548,65 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                   {draft.phone} · {draft.email}
                 </p>
                 <p className="text-[#636b78]">
-                  {draft.residentialAddress}, {draft.residentialArea},{" "}
-                  {draft.residentialCity}, {draft.residentialState}
-                </p>
-                <p className="text-[#636b78]">
-                  Origin: {draft.stateOfOrigin} ({draft.lga}) · Education:{" "}
-                  {draft.highestEducation}
+                  {draft.residentialArea}, {draft.residentialCity} ·{" "}
+                  {draft.stateOfOrigin} ({draft.lga})
                 </p>
               </div>
 
-              <div className="bg-[#f7f6f3] rounded-[16px] p-4 space-y-1.5 text-[14px]">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono font-bold text-[11px] text-[#636b78] uppercase">
-                    ROLE &amp; AVAILABILITY
+              <div className="py-3.5 space-y-1 text-[14px]">
+                <div className="flex justify-between">
+                  <span className="font-mono text-[11px] font-bold text-[#636b78] uppercase">
+                    ROLE &amp; SHIFTS
                   </span>
                   <button
                     type="button"
                     onClick={() => updateField("step", 2)}
-                    className="text-[12.5px] font-bold text-[#1f9d55] hover:underline"
+                    className="text-[12.5px] font-bold text-[#1f9d55]"
                   >
                     Edit
                   </button>
                 </div>
-                <p className="font-bold text-[#2a303c]">
+                <p className="font-semibold text-[#2a303c]">
                   {role.title} · {draft.yearsExperience} yr(s) experience
                 </p>
                 <p className="text-[#636b78]">
-                  Shifts: {draft.availableShifts.join(", ")} · Start:{" "}
-                  {draft.earliestStartDate}
+                  {draft.availableShifts.join(", ")} · Starts {draft.earliestStartDate}
                 </p>
               </div>
 
-              <div className="bg-[#f7f6f3] rounded-[16px] p-4 space-y-1.5 text-[14px]">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono font-bold text-[11px] text-[#636b78] uppercase">
+              <div className="py-3.5 space-y-1 text-[14px]">
+                <div className="flex justify-between">
+                  <span className="font-mono text-[11px] font-bold text-[#636b78] uppercase">
                     IDENTITY &amp; GUARANTOR
                   </span>
                   <button
                     type="button"
                     onClick={() => updateField("step", 3)}
-                    className="text-[12.5px] font-bold text-[#1f9d55] hover:underline"
+                    className="text-[12.5px] font-bold text-[#1f9d55]"
                   >
                     Edit
                   </button>
                 </div>
-                <p className="text-[#636b78] font-mono text-[13px]">
-                  NIN: {draft.nin.slice(0, 2)}*******{draft.nin.slice(-2)} · BVN:{" "}
+                <p className="font-mono text-[13px] text-[#636b78]">
+                  NIN {draft.nin.slice(0, 2)}*******{draft.nin.slice(-2)} · BVN{" "}
                   {draft.bvn.slice(0, 2)}*******{draft.bvn.slice(-2)}
                 </p>
                 <p className="text-[#636b78]">
-                  Passport photo: {draft.passportPhoto ? "Uploaded ✓" : "Missing"} ·
-                  Guarantor: <strong>{draft.guarantorFullName}</strong> (
-                  {draft.guarantorRelationship}, {draft.guarantorPhone})
+                  Guarantor: {draft.guarantorFullName} ({draft.guarantorPhone})
                 </p>
               </div>
             </div>
 
-            {/* Consent Checkboxes */}
-            <div className="space-y-3.5 pt-2 border-t border-[#e2e4e8]">
+            <div className="space-y-3">
               <label className="flex items-start gap-3 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={draft.declarationAgreed}
                   onChange={(e) => updateField("declarationAgreed", e.target.checked)}
-                  className="mt-1 h-4 w-4 accent-[#1f9d55] rounded"
+                  className="mt-1 h-4 w-4 accent-[#1f9d55]"
                 />
-                <span className="text-[14px] text-[#2a303c] leading-[1.45]">
-                  I declare that all information provided in this application is true and
-                  complete. I understand false information may disqualify my application.
+                <span className="text-[13.5px] text-[#2a303c] leading-[1.45]">
+                  I declare that all information provided is true and accurate.
                 </span>
               </label>
               {errors.declarationAgreed && (
@@ -1713,19 +1620,19 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                   onChange={(e) =>
                     updateField("consentVerification", e.target.checked)
                   }
-                  className="mt-1 h-4 w-4 accent-[#1f9d55] rounded"
+                  className="mt-1 h-4 w-4 accent-[#1f9d55]"
                 />
-                <span className="text-[14px] text-[#2a303c] leading-[1.45]">
-                  I consent to STEM Park verifying my NIN, BVN and guarantor details and
-                  storing them securely for recruitment under the{" "}
+                <span className="text-[13.5px] text-[#2a303c] leading-[1.45]">
+                  I consent to STEM Park verifying my NIN, BVN and guarantor details
+                  under the{" "}
                   <Link
                     href="/careers/privacy"
                     target="_blank"
-                    className="text-[#1f9d55] font-bold underline"
+                    className="text-[#1f9d55] font-semibold underline"
                   >
-                    Recruitment Privacy Notice
-                  </Link>{" "}
-                  (Nigeria Data Protection Act 2023).
+                    Privacy Notice
+                  </Link>
+                  .
                 </span>
               </label>
               {errors.consentVerification && (
@@ -1739,11 +1646,11 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
                   onChange={(e) =>
                     updateField("guarantorConsentConfirmed", e.target.checked)
                   }
-                  className="mt-1 h-4 w-4 accent-[#1f9d55] rounded"
+                  className="mt-1 h-4 w-4 accent-[#1f9d55]"
                 />
-                <span className="text-[14px] text-[#2a303c] leading-[1.45]">
-                  I confirm that my guarantor has agreed to share their personal details,
-                  photo and ID with STEM Park for verification.
+                <span className="text-[13.5px] text-[#2a303c] leading-[1.45]">
+                  My guarantor agreed to share their details, photo and ID with STEM
+                  Park.
                 </span>
               </label>
               {errors.guarantorConsentConfirmed && (
@@ -1751,16 +1658,16 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
               )}
             </div>
 
-            {/* Typed Signature */}
             <div>
-              <label className={labelClass}>
-                Type your full name as signature *
-              </label>
+              <label className={labelClass}>Type your full name as signature *</label>
               <input
                 type="text"
                 value={draft.signatureFullName}
                 onChange={(e) => updateField("signatureFullName", e.target.value)}
-                placeholder={[draft.firstName, draft.surname].filter(Boolean).join(" ") || "Your full name"}
+                placeholder={
+                  [draft.firstName, draft.surname].filter(Boolean).join(" ") ||
+                  "Full name"
+                }
                 className={inputClass}
               />
               {errors.signatureFullName && (
@@ -1770,30 +1677,30 @@ export function ApplicationWizard({ role }: ApplicationWizardProps) {
           </div>
         )}
 
-        {/* Navigation Footer Buttons (Steps 1–5) */}
+        {/* Navigation Row */}
         {draft.step >= 1 && draft.step <= 5 && (
-          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-[#e2e4e8]">
+          <div className="flex items-center justify-between gap-3 pt-4 border-t border-[#e2e4e8]/80">
             <button
               type="button"
               onClick={handleBack}
-              className="bg-white hover:bg-[#f7f6f3] border border-[#e2e4e8] text-[#2a303c] font-bold text-[15px] px-6 py-3.5 rounded-[14px] transition"
+              className="px-4 py-3 rounded-[12px] text-[14.5px] font-semibold text-[#636b78] hover:text-[#2a303c] hover:bg-[#f7f6f3] transition"
             >
-              ← Previous step
+              ← Back
             </button>
 
             {draft.step < 5 ? (
               <button
                 type="button"
                 onClick={handleNext}
-                className="bg-[#1f9d55] hover:bg-[#188346] active:scale-[0.99] text-white font-bold text-[15px] px-8 py-3.5 rounded-[14px] transition shadow-sm"
+                className="bg-[#1f9d55] hover:bg-[#188346] active:scale-[0.99] text-white font-bold text-[15px] px-7 py-3.5 rounded-[14px] transition"
               >
-                Save &amp; continue →
+                Continue →
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handleFinalSubmit}
-                className="bg-[#1f9d55] hover:bg-[#188346] active:scale-[0.99] text-white font-bold text-[16px] px-8 py-4 rounded-[14px] transition shadow-sm"
+                className="bg-[#1f9d55] hover:bg-[#188346] active:scale-[0.99] text-white font-bold text-[15px] px-7 py-3.5 rounded-[14px] transition"
               >
                 Submit application
               </button>

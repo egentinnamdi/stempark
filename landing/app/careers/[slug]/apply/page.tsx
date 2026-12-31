@@ -35,16 +35,16 @@ export default async function ApplyRolePage({
   if (!role) notFound()
 
   return (
-    <div className="min-h-screen bg-[#f7f6f3] text-[#2a303c] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#f7f6f3] text-[#2a303c] flex flex-col font-sans selection:bg-[#1f9d55] selection:text-white">
       <Navbar />
 
-      <main className="flex-1 max-w-[820px] w-full mx-auto px-4 sm:px-8 py-8 lg:py-12">
+      <main className="flex-1 max-w-[680px] w-full mx-auto px-4 sm:px-6 py-8 lg:py-12">
         <Link
           href={`/careers/${role.slug}`}
-          className="inline-flex items-center gap-2 text-[14px] font-bold text-[#636b78] hover:text-[#1f9d55] mb-5 transition-colors"
+          className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#636b78] hover:text-[#1f9d55] mb-6 transition-colors"
         >
           <span>←</span>
-          <span>Back to {role.title} details</span>
+          <span>Back to {role.title}</span>
         </Link>
 
         <ApplicationWizard role={role} />

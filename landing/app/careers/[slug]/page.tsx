@@ -39,157 +39,164 @@ export default async function RoleDetailPage({
   if (!role) notFound()
 
   return (
-    <div className="min-h-screen bg-[#f7f6f3] text-[#2a303c] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#f7f6f3] text-[#2a303c] flex flex-col font-sans selection:bg-[#1f9d55] selection:text-white">
       <Navbar />
 
-      <main className="flex-1 max-w-[1040px] w-full mx-auto px-5 sm:px-8 py-10 lg:py-16">
-        {/* Back link */}
+      <main className="flex-1 max-w-[1080px] w-full mx-auto px-5 sm:px-8 py-10 lg:py-16">
         <Link
           href="/careers"
-          className="inline-flex items-center gap-2 text-[14px] font-bold text-[#636b78] hover:text-[#1f9d55] mb-6 transition-colors"
+          className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#636b78] hover:text-[#1f9d55] mb-8 transition-colors"
         >
           <span>←</span>
           <span>All open roles</span>
         </Link>
 
-        {/* Role Header Card */}
-        <div className="bg-[#1e2430] text-white rounded-[28px] p-6 sm:p-10 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span
-                className="w-12 h-1.5 rounded-full"
-                style={{ backgroundColor: role.accentColor }}
-              />
-              <span className="font-mono font-bold text-[12px] tracking-[0.52px] text-[#a3abb8] uppercase">
-                {role.department}
-              </span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          {/* Left Main Column */}
+          <div className="lg:col-span-8 space-y-8">
+            {/* Editorial Title Block */}
+            <div className="space-y-4">
+              <div className="inline-flex items-center gap-2.5">
+                <span
+                  className="w-2.5 h-2.5 rounded-full"
+                  style={{ backgroundColor: role.accentColor }}
+                />
+                <span className="font-mono font-bold text-[12px] tracking-[0.5px] text-[#636b78] uppercase">
+                  {role.department}
+                </span>
+              </div>
+
+              <h1 className="font-heading font-extrabold text-[36px] sm:text-[48px] leading-[1.06] tracking-[-0.8px] text-[#2a303c]">
+                {role.title}
+              </h1>
+
+              <p className="font-body text-[17px] sm:text-[18px] text-[#636b78] leading-[1.55]">
+                {role.summary}
+              </p>
             </div>
-            <span className="bg-[#1f9d55]/20 text-[#4cc384] font-mono font-bold text-[11px] tracking-[0.6px] uppercase px-3 py-1 rounded-full">
-              {role.status} · {role.openings} openings
-            </span>
+
+            {/* Quiet Shifts Notice */}
+            <div className="bg-white border-l-4 border-l-[#1f9d55] border border-[#e2e4e8] rounded-r-[16px] rounded-l-[4px] px-5 py-4">
+              <p className="font-body text-[14.5px] text-[#636b78] leading-[1.55]">
+                <strong className="font-semibold text-[#2a303c]">
+                  Shifts and off days:
+                </strong>{" "}
+                {SHIFTS_NOTICE}
+              </p>
+            </div>
+
+            {/* Responsibilities & Requirements in One Calm Card */}
+            <div className="bg-white border border-[#e2e4e8] rounded-[22px] p-6 sm:p-8 space-y-8">
+              <section className="space-y-4">
+                <h2 className="font-heading font-extrabold text-[22px] text-[#2a303c]">
+                  What you&apos;ll do
+                </h2>
+                <ul className="space-y-3">
+                  {role.responsibilities.map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-start gap-3 text-[15px] text-[#636b78] leading-[1.6]"
+                    >
+                      <span
+                        className="w-1.5 h-1.5 rounded-full mt-2.5 flex-shrink-0"
+                        style={{ backgroundColor: role.accentColor }}
+                      />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <hr className="border-[#e2e4e8]/80" />
+
+              <section className="space-y-4">
+                <h2 className="font-heading font-extrabold text-[22px] text-[#2a303c]">
+                  What we&apos;re looking for
+                </h2>
+                <ul className="space-y-3">
+                  {role.requirements.map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-start gap-3 text-[15px] text-[#636b78] leading-[1.6]"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#1f9d55] mt-2.5 flex-shrink-0" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
           </div>
 
-          <div className="space-y-3">
-            <h1 className="font-heading font-extrabold text-[34px] sm:text-[48px] leading-[1.08]">
-              {role.title}
-            </h1>
-            <p className="font-body text-[16px] sm:text-[18px] text-[#e9ecf2] leading-[1.55] max-w-2xl">
-              {role.summary}
-            </p>
-          </div>
+          {/* Right Sticky Apply Card */}
+          <aside className="lg:col-span-4 lg:sticky lg:top-28">
+            <div className="bg-white border border-[#e2e4e8] rounded-[22px] p-6 space-y-6 shadow-[0_8px_30px_rgb(30,36,48,0.04)]">
+              <div className="flex items-baseline justify-between pb-5 border-b border-[#e2e4e8]/80">
+                <div>
+                  <span className="block font-mono text-[11px] font-bold text-[#636b78] uppercase">
+                    Monthly salary
+                  </span>
+                  <span className="font-mono font-bold text-[26px] text-[#2a303c]">
+                    {formatNairaMonthly(role.monthlySalary)}
+                  </span>
+                </div>
+                <span className="bg-[#e3f4ea] text-[#1f9d55] font-mono font-bold text-[11px] uppercase px-2.5 py-1 rounded-full">
+                  {role.status}
+                </span>
+              </div>
 
-          {/* Role Metadata Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-            <div className="bg-[#262e3b] rounded-[16px] p-4">
-              <div className="font-mono text-[11px] text-[#a3abb8] uppercase">
-                Monthly salary
-              </div>
-              <div className="font-mono font-bold text-[18px] text-white mt-1">
-                {formatNairaMonthly(role.monthlySalary)}
-              </div>
-            </div>
-            <div className="bg-[#262e3b] rounded-[16px] p-4">
-              <div className="font-mono text-[11px] text-[#a3abb8] uppercase">
-                Employment
-              </div>
-              <div className="font-body font-bold text-[15px] text-white mt-1">
-                {role.employmentType}
-              </div>
-            </div>
-            <div className="bg-[#262e3b] rounded-[16px] p-4">
-              <div className="font-mono text-[11px] text-[#a3abb8] uppercase">
-                Location
-              </div>
-              <div className="font-body font-bold text-[15px] text-white mt-1">
-                Life Camp, Abuja
-              </div>
-            </div>
-            <div className="bg-[#262e3b] rounded-[16px] p-4">
-              <div className="font-mono text-[11px] text-[#a3abb8] uppercase">
-                Closing date
-              </div>
-              <div className="font-body font-bold text-[15px] text-white mt-1">
-                {role.closingDate}
-              </div>
-            </div>
-          </div>
+              <dl className="space-y-3.5 text-[14px]">
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#636b78]">Location</dt>
+                  <dd className="font-semibold text-[#2a303c] text-right">
+                    Life Camp, Abuja
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#636b78]">Employment</dt>
+                  <dd className="font-semibold text-[#2a303c] text-right">
+                    {role.employmentType}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#636b78]">Schedule</dt>
+                  <dd className="font-semibold text-[#2a303c] text-right">
+                    24-hour shift rota
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#636b78]">Openings</dt>
+                  <dd className="font-semibold text-[#2a303c] text-right">
+                    {role.openings} positions
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#636b78]">Guarantors</dt>
+                  <dd className="font-semibold text-[#2a303c] text-right">
+                    {role.requiredGuarantors} required
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#636b78]">Closes</dt>
+                  <dd className="font-semibold text-[#2a303c] text-right">
+                    {role.closingDate}
+                  </dd>
+                </div>
+              </dl>
 
-          <div className="pt-2">
-            <Link
-              href={`/careers/${role.slug}/apply`}
-              className="inline-block w-full sm:w-auto bg-[#1f9d55] hover:bg-[#188346] active:scale-[0.98] text-white font-bold text-[16px] px-8 py-4 rounded-[14px] text-center transition-all shadow-sm"
-            >
-              Apply for {role.title}
-            </Link>
-          </div>
-        </div>
-
-        {/* Mandatory Shifts & Off Days Callout */}
-        <div className="mt-6 bg-[#fdf0dc] border border-[#f5d093] rounded-[20px] p-5 sm:p-6">
-          <p className="font-body text-[15px] text-[#2a303c] leading-[1.5]">
-            <strong className="font-bold text-[#9a5504]">Shifts and off days:</strong>{" "}
-            {SHIFTS_NOTICE}
-          </p>
-        </div>
-
-        {/* Details Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
-          <div className="bg-white border border-[#e2e4e8] rounded-[24px] p-6 sm:p-8 space-y-4">
-            <h2 className="font-heading font-extrabold text-[24px] text-[#2a303c]">
-              Responsibilities
-            </h2>
-            <ul className="space-y-3">
-              {role.responsibilities.map((item) => (
-                <li
-                  key={item}
-                  className="flex items-start gap-3 text-[15px] text-[#636b78] leading-[1.5]"
+              <div className="space-y-2.5 pt-1">
+                <Link
+                  href={`/careers/${role.slug}/apply`}
+                  className="block w-full bg-[#1f9d55] hover:bg-[#188346] active:scale-[0.98] text-white font-bold text-[15.5px] py-3.5 px-5 rounded-[14px] text-center transition-all shadow-sm"
                 >
-                  <span
-                    className="w-2 h-2 rounded-full mt-2 flex-shrink-0"
-                    style={{ backgroundColor: role.accentColor }}
-                  />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="bg-white border border-[#e2e4e8] rounded-[24px] p-6 sm:p-8 space-y-4">
-            <h2 className="font-heading font-extrabold text-[24px] text-[#2a303c]">
-              Requirements
-            </h2>
-            <ul className="space-y-3">
-              {role.requirements.map((item) => (
-                <li
-                  key={item}
-                  className="flex items-start gap-3 text-[15px] text-[#636b78] leading-[1.5]"
-                >
-                  <span className="w-2 h-2 rounded-full bg-[#1f9d55] mt-2 flex-shrink-0" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        {/* Application Checklist + Bottom CTA */}
-        <div className="mt-6 bg-white border border-[#e2e4e8] rounded-[24px] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-xl">
-            <h3 className="font-heading font-extrabold text-[22px] text-[#2a303c]">
-              Ready to apply?
-            </h3>
-            <p className="font-body text-[14.5px] text-[#636b78] leading-[1.5]">
-              Have your 11-digit NIN, 11-digit BVN, passport photograph, and{" "}
-              {role.requiredGuarantors} guarantor&apos;s details (including guarantor
-              NIN, photo and ID) ready. You can save and resume at any step.
-            </p>
-          </div>
-          <Link
-            href={`/careers/${role.slug}/apply`}
-            className="bg-[#1f9d55] hover:bg-[#188346] active:scale-[0.98] text-white font-bold text-[16px] px-7 py-4 rounded-[14px] text-center whitespace-nowrap transition-all shadow-sm"
-          >
-            Start application
-          </Link>
+                  Apply for this role
+                </Link>
+                <p className="text-center font-body text-[12.5px] text-[#636b78]">
+                  Takes under 10 mins · Progress saved automatically
+                </p>
+              </div>
+            </div>
+          </aside>
         </div>
       </main>
 
