@@ -10,10 +10,8 @@ import { Founders } from "@/components/landing/founders"
 import { PartnerBanner } from "@/components/landing/partner-banner"
 import { Footer } from "@/components/landing/footer"
 import { InvestorModal } from "@/components/landing/modals/investor-modal"
-import { RecruitmentModal } from "@/components/landing/modals/recruitment-modal"
 
 export default function LandingPage() {
-  const [recruitmentModalOpen, setRecruitmentModalOpen] = useState(false)
   const [investorModalOpen, setInvestorModalOpen] = useState(false)
   const [investorMode, setInvestorMode] = useState<"investor" | "site_visit">("investor")
 
@@ -37,7 +35,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-[#f7f6f3] text-[#2a303c] flex flex-col font-sans selection:bg-[#1f9d55] selection:text-white">
       {/* 01: Top Navigation Bar */}
-      <Navbar onRecruitment={() => setRecruitmentModalOpen(true)} />
+      <Navbar />
 
       {/* Main Content Sections */}
       <main className="flex-1 flex flex-col">
@@ -70,11 +68,6 @@ export default function LandingPage() {
       <Footer />
 
       {/* Interactive Modals */}
-      <RecruitmentModal
-        isOpen={recruitmentModalOpen}
-        onClose={() => setRecruitmentModalOpen(false)}
-      />
-
       <InvestorModal
         isOpen={investorModalOpen}
         mode={investorMode}

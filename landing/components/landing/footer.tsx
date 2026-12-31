@@ -85,7 +85,7 @@ export function Footer() {
             <ul className="space-y-2 text-[15px] text-[#e9ecf2]">
               <li>
                 <Link
-                  href="#six-worlds"
+                  href="/#six-worlds"
                   className="hover:text-[#4cc384] transition-colors"
                 >
                   Six worlds
@@ -93,7 +93,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="#open-now"
+                  href="/#open-now"
                   className="hover:text-[#4cc384] transition-colors"
                 >
                   Open now
@@ -101,7 +101,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="#founders"
+                  href="/#founders"
                   className="hover:text-[#4cc384] transition-colors"
                 >
                   Founders
@@ -109,7 +109,15 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="#partner"
+                  href="/careers"
+                  className="hover:text-[#4cc384] transition-colors"
+                >
+                  Careers &amp; Recruitment
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/#partner"
                   className="hover:text-[#4cc384] transition-colors"
                 >
                   Partner with us

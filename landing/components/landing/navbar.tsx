@@ -4,19 +4,15 @@ import React, { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 
-interface NavbarProps {
-  onRecruitment: () => void
-}
-
-export function Navbar({ onRecruitment }: NavbarProps) {
+export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const navLinks = [
-    { label: "Six worlds", href: "#six-worlds" },
-    { label: "Open now", href: "#open-now" },
-    { label: "Founders", href: "#founders" },
-    { label: "Partner", href: "#partner" },
-    { label: "Visit", href: "#visit" },
+    { label: "Six worlds", href: "/#six-worlds" },
+    { label: "Open now", href: "/#open-now" },
+    { label: "Founders", href: "/#founders" },
+    { label: "Partner", href: "/#partner" },
+    { label: "Visit", href: "/#visit" },
   ]
 
   return (
@@ -53,12 +49,12 @@ export function Navbar({ onRecruitment }: NavbarProps) {
 
         {/* Desktop CTA Button */}
         <div className="hidden lg:flex items-center">
-          <button
-            onClick={onRecruitment}
+          <Link
+            href="/careers"
             className="bg-[#1e2430] hover:bg-[#2c3545] active:scale-[0.98] text-white font-bold text-[16px] px-5 py-3.5 rounded-[14px] transition-all duration-200 shadow-sm"
           >
             Recruitment
-          </button>
+          </Link>
         </div>
 
         {/* Mobile Hamburger Button */}
@@ -103,15 +99,13 @@ export function Navbar({ onRecruitment }: NavbarProps) {
             ))}
           </div>
           <div className="pt-2 border-t border-[#e2e4e8]">
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false)
-                onRecruitment()
-              }}
-              className="w-full bg-[#1e2430] hover:bg-[#2c3545] text-white font-bold text-[16px] py-3.5 px-5 rounded-[14px] text-center transition-all duration-200"
+            <Link
+              href="/careers"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block w-full bg-[#1e2430] hover:bg-[#2c3545] text-white font-bold text-[16px] py-3.5 px-5 rounded-[14px] text-center transition-all duration-200"
             >
               Recruitment
-            </button>
+            </Link>
           </div>
         </div>
       )}
